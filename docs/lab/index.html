@@ -1,0 +1,2256 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEMS Log Diagnostics (LAB)</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Rover Mini SPi(MEMS 1.3)の走行ログから異常の可能性と確認ポイントを提示する無料ツール。MemsFCRの公開情報を参考にしています。">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#eef1ec;
+    --surface:#ffffff;
+    --surface-2:#e2e7de;
+    --border:#c9d0c2;
+    --text:#1b231b;
+    --text-muted:#5c6559;
+    --accent:#3b5b64;
+    --accent-strong:#223a41;
+    --accent-soft:#dbe6e5;
+    --sev-critical:#a6402c;
+    --sev-critical-soft:#f4ddd6;
+    --sev-warning:#a6741a;
+    --sev-warning-soft:#f2e6cc;
+    --sev-info:#3f7a4d;
+    --sev-info-soft:#dceade;
+    --tier-t:#5c5590;
+    --tier-t-soft:#e2e0f0;
+    --shadow: 0 1px 2px rgba(20,26,20,0.06), 0 6px 16px -8px rgba(20,26,20,0.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#171b16;
+      --surface:#1f251e;
+      --surface-2:#262d24;
+      --border:#3a4336;
+      --text:#e9ede5;
+      --text-muted:#a3ac9a;
+      --accent:#7fa8b0;
+      --accent-strong:#a7c7cd;
+      --accent-soft:#26383b;
+      --sev-critical:#e08069;
+      --sev-critical-soft:#3a2420;
+      --sev-warning:#dab55a;
+      --sev-warning-soft:#3a3020;
+      --sev-info:#7fc492;
+      --sev-info-soft:#20321f;
+      --tier-t:#a9a2d6;
+      --tier-t-soft:#2a2740;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 20px -10px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#171b16;
+    --surface:#1f251e;
+    --surface-2:#262d24;
+    --border:#3a4336;
+    --text:#e9ede5;
+    --text-muted:#a3ac9a;
+    --accent:#7fa8b0;
+    --accent-strong:#a7c7cd;
+    --accent-soft:#26383b;
+    --sev-critical:#e08069;
+    --sev-critical-soft:#3a2420;
+    --sev-warning:#dab55a;
+    --sev-warning-soft:#3a3020;
+    --sev-info:#7fc492;
+    --sev-info-soft:#20321f;
+    --tier-t:#a9a2d6;
+    --tier-t-soft:#2a2740;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 20px -10px rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    padding:0 20px 64px;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+  .mono{font-family:'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums;}
+
+  header.mast{
+    padding-block:28px 18px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:10px 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .mast-title{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800;
+    font-size:clamp(28px,4.2vw,40px);
+    letter-spacing:0.01em;
+    text-transform:uppercase;
+    text-wrap:balance;
+    line-height:0.95;
+    color:var(--accent-strong);
+  }
+  .mast-sub{
+    color:var(--text-muted);
+    font-size:14px;
+    max-width:38em;
+    word-break:keep-all;
+    overflow-wrap:break-word;
+  }
+  .mast-badge{
+    margin-left:auto;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--sev-warning);
+    background:var(--sev-warning-soft);
+    border:1px solid color-mix(in srgb, var(--sev-warning) 45%, transparent);
+    padding:4px 9px;
+    border-radius:5px;
+    white-space:nowrap;
+  }
+
+  section{margin-top:28px;}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    box-shadow:var(--shadow);
+  }
+
+  a{color:var(--accent-strong);}
+  a:hover{color:var(--accent);}
+
+  .about{
+    padding:14px 18px;
+    font-size:13px;
+    line-height:1.65;
+    color:var(--text-muted);
+  }
+  .about p{margin:0 0 8px;}
+  .about p:last-child{margin-bottom:0;}
+  .about strong{color:var(--text);}
+
+  .glossary{padding:0; border-color:color-mix(in srgb, var(--accent) 45%, var(--border));}
+  .glossary summary{
+    cursor:pointer;
+    padding:14px 18px;
+    font-size:14.5px;
+    font-weight:700;
+    color:var(--accent-strong);
+    background:var(--accent-soft);
+    border-radius:9px 9px 0 0;
+    list-style:none;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .glossary summary::-webkit-details-marker{display:none;}
+  .glossary summary::before{content:"📖";font-size:15px;}
+  .glossary:not([open]) summary{border-radius:9px;}
+  .glossary dl{margin:0; padding:14px 18px 16px; display:flex; flex-direction:column; gap:12px;}
+  .glossary dt{font-weight:700; font-size:13.5px; margin-bottom:3px;}
+  .glossary dd{margin:0; font-size:13px; line-height:1.65; color:var(--text-muted);}
+
+  .term-toggle{
+    display:inline-block;
+    margin:2px 0 4px;
+    padding:0;
+    border:none;
+    background:none;
+    font-size:12px;
+    color:var(--accent-strong);
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:2px;
+    font-family:'IBM Plex Sans', sans-serif;
+  }
+  .term-toggle:hover{color:var(--accent);}
+  .term-body{
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--text-muted);
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:9px 11px;
+    margin:2px 0 8px;
+  }
+
+  .controls{
+    padding:16px 18px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+  }
+  .btn{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    border-radius:7px;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    color:var(--text);
+    padding:9px 14px;
+    cursor:pointer;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn:focus-visible, input:focus-visible, summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--surface);}
+  .btn.primary:hover{background:var(--accent-strong); border-color:var(--accent-strong);}
+  input[type="file"]{display:none;}
+  .file-name{font-size:12.5px; color:var(--text-muted); font-family:'IBM Plex Mono', monospace;}
+  .controls .hint{
+    width:100%;
+    font-size:12.5px;
+    color:var(--text-muted);
+    border-top:1px dashed var(--border);
+    padding-top:10px;
+    margin-top:2px;
+  }
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(120px,1fr));
+    gap:1px;
+    background:var(--border);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .stat{
+    background:var(--surface);
+    padding:14px 16px;
+  }
+  .stat .n{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:26px;
+    line-height:1;
+  }
+  .stat .l{
+    margin-top:6px;
+    font-size:12px;
+    color:var(--text-muted);
+  }
+  .stat.critical .n{color:var(--sev-critical);}
+  .stat.warning .n{color:var(--sev-warning);}
+  .stat.info .n{color:var(--sev-info);}
+  .stat.trend .n{color:var(--tier-t);}
+
+  h2.section-title{
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:0.02em;
+    margin:0 0 12px;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  h2.section-title .count{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    font-size:12px;
+    color:var(--text-muted);
+  }
+
+  .findings{display:flex; flex-direction:column; gap:12px;}
+  .finding{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-left:4px solid var(--sev-info);
+    border-radius:8px;
+    padding:14px 16px 15px;
+    box-shadow:var(--shadow);
+    display:grid;
+    grid-template-columns:1fr 150px;
+    gap:12px 20px;
+  }
+  .finding.critical{border-left-color:var(--sev-critical);}
+  .finding.warning{border-left-color:var(--sev-warning);}
+  .finding.info{border-left-color:var(--sev-info);}
+  .finding.trend{border-left-color:var(--tier-t);}
+
+  .finding-main{min-width:0;}
+  .finding-top{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+  }
+  .finding-title{font-weight:700; font-size:14.5px;}
+  .badge{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.03em;
+    padding:2px 7px;
+    border-radius:4px;
+    white-space:nowrap;
+    border:1px solid transparent;
+  }
+  .badge.tier-A{color:var(--text-muted); background:var(--surface-2); border-color:var(--border);}
+  .badge.tier-B{color:var(--text-muted); background:var(--surface-2); border-color:var(--border);}
+  .badge.tier-C{color:var(--text-muted); background:var(--surface-2); border-color:var(--border);}
+  .badge.tier-T{color:var(--tier-t); background:var(--tier-t-soft); border-color:color-mix(in srgb, var(--tier-t) 40%, transparent);}
+  .finding-component{font-size:12px; color:var(--text-muted);}
+  .readout{font-size:13px; margin:6px 0 3px; color:var(--text-muted);}
+  .readout strong{color:var(--text); font-weight:700; font-family:'IBM Plex Mono',monospace;}
+  .rangebar{margin:3px 0 9px; max-width:320px;}
+  .rb-track{position:relative; height:8px; border-radius:4px; background:var(--surface-2); border:1px solid var(--border);}
+  .rb-normal{position:absolute; top:-1px; bottom:-1px; background:var(--sev-info); opacity:0.4; border-radius:3px;}
+  .rb-marker{position:absolute; top:-4px; width:3px; height:16px; border-radius:2px; background:var(--sev-critical);}
+  .rb-marker.ok{background:var(--sev-info);}
+  .rb-marker.warn{background:var(--sev-warning);}
+  .rb-labels{display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-top:2px; font-family:'IBM Plex Mono',monospace;}
+  .finding-desc{font-size:13.5px; line-height:1.55; margin:4px 0 8px;}
+  .finding-checks{margin:0; padding-left:18px; font-size:13px; line-height:1.6; color:var(--text);}
+  .finding-checks li{margin-bottom:2px;}
+  .finding-chart{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;}
+  .finding-chart canvas{width:150px; height:56px; display:block;}
+  .finding-chart .cap{font-size:10.5px; color:var(--text-muted); font-family:'IBM Plex Mono',monospace; text-align:center;}
+  .finding-chart.clickable{cursor:zoom-in; border-radius:8px; padding:6px; border:1px dashed transparent;}
+  .finding-chart.clickable:hover, .finding-chart.clickable:focus-visible{background:var(--surface-2); border-color:var(--accent); outline:none;}
+  .zoom-hint{font-size:11px; color:var(--accent-strong); font-weight:600;}
+
+  .modal{position:fixed; inset:0; z-index:50; background:rgba(8,12,8,0.6); display:flex; align-items:center; justify-content:center; padding:16px;}
+  .modal[hidden]{display:none;}
+  .modal-card{background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); width:min(980px,100%); max-height:calc(100vh - 32px); overflow:auto; padding:16px 18px 18px;}
+  .modal-head{display:flex; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom:8px;}
+  .modal-title{font-weight:700; font-size:15px; line-height:1.4;}
+  .modal-sub{font-size:12px; color:var(--text-muted); margin-top:2px;}
+  .modal-close{padding:6px 11px; flex:none;}
+  .modal-legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--text-muted); margin-bottom:6px;}
+  .modal-legend span{display:inline-flex; align-items:center; gap:6px;}
+  .lg{display:inline-block; width:18px; height:0; border-top:2px solid var(--text-muted);}
+  .lg-band{height:10px; border:none; background:var(--sev-critical); opacity:0.3; border-radius:2px;}
+  .lg-dash{border-top-style:dashed;}
+  #bigChart{width:100%; height:340px; display:block; touch-action:none; cursor:crosshair; border:1px solid var(--border); border-radius:8px; background:var(--surface);}
+  .modal-note{font-size:12px; color:var(--text-muted); margin:6px 2px 0;}
+  .modal-runs{margin-top:10px; font-size:13px;}
+  .modal-runs .runs-title{font-weight:700; margin-bottom:4px;}
+  .modal-runs ul{margin:0; padding-left:18px; line-height:1.7;}
+  @media (max-width:560px){ #bigChart{height:260px;} }
+  @media (max-width:560px){
+    .finding{grid-template-columns:1fr;}
+    .finding-chart{align-items:flex-start;}
+  }
+
+  .empty-ok{
+    padding:20px 18px;
+    font-size:13.5px;
+    color:var(--sev-info);
+    background:var(--sev-info-soft);
+    border:1px solid color-mix(in srgb, var(--sev-info) 35%, transparent);
+    border-radius:8px;
+  }
+
+  details.raw{margin-top:22px;}
+  details.raw summary{
+    cursor:pointer;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--accent-strong);
+    padding:12px 4px;
+  }
+  table.chantable{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+  }
+  table.chantable th, table.chantable td{
+    text-align:left;
+    padding:6px 10px;
+    border-bottom:1px solid var(--border);
+  }
+  table.chantable th{color:var(--text-muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:0.03em;}
+  table.chantable td.num{font-family:'IBM Plex Mono',monospace; text-align:right;}
+  table.chantable tr.unused td{color:var(--text-muted); font-style:italic;}
+  .table-scroll{overflow-x:auto; border:1px solid var(--border); border-radius:8px; background:var(--surface);}
+
+  /* all-channel chart viewer */
+  #acModal .ac-card{width:min(1200px,100%); height:calc(100vh - 32px);}
+  .ac-tools{position:sticky; top:-16px; z-index:2; background:var(--surface); display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 0;}
+  .ac-tools .btn{padding:6px 12px; min-width:40px;}
+  .ac-range{font-size:12px; color:var(--text-muted); margin-left:6px;}
+  .ac-cursor{font-size:12px; color:var(--accent-strong); font-weight:600;}
+  .ac-pick{margin:4px 0 2px;}
+  .ac-pick summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:700; color:var(--accent-strong); background:var(--accent-soft); border:1px solid var(--accent); border-radius:7px; padding:8px 14px;}
+  .ac-pick summary::-webkit-details-marker{display:none;}
+  .ac-pick summary::before{content:"▼"; font-size:11px;}
+  .ac-pick[open] summary::before{content:"▲";}
+  .ac-pick summary:hover{background:var(--accent); color:var(--surface);}
+  .ac-chips{display:flex; flex-wrap:wrap; gap:6px; padding:6px 0;}
+  .ac-chip{font:inherit; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-muted); cursor:pointer;}
+  .ac-chip.on{background:var(--accent); border-color:var(--accent); color:var(--surface);}
+  .ac-row{margin-top:10px;}
+  .ac-head{display:flex; justify-content:space-between; gap:8px; font-size:12.5px;}
+  .ac-label{font-weight:600;}
+  .ac-val{color:var(--accent-strong); font-weight:600;}
+  canvas.ac-canvas{display:block; width:100%; height:120px; touch-action:pan-y; cursor:crosshair;}
+  @media (max-width:560px){
+    #acModal{padding:0;}
+    #acModal .ac-card{height:100vh; max-height:100vh; border-radius:0;}
+    canvas.ac-canvas{height:100px;}
+  }
+
+  /* route map (only for logs that carry gpsLat/gpsLon) */
+  .map-tools{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; font-size:13px; margin-bottom:8px;}
+  .map-tools select{font:inherit; padding:8px 10px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--text); max-width:100%;}
+  .map-scale{display:inline-flex; align-items:center; gap:8px; font-size:12px;}
+  .map-bar{width:120px; height:10px; border-radius:5px; background:linear-gradient(90deg,hsl(220,85%,48%),hsl(110,85%,42%),hsl(0,85%,48%));}
+  #routeMap{height:min(60vh,520px); border:1px solid var(--border); border-radius:8px; z-index:0;}
+  .map-note{font-size:12.5px; color:var(--text-muted); margin-top:6px;}
+
+  footer{
+    margin-top:36px;
+    padding-top:16px;
+    border-top:1px solid var(--border);
+    font-size:12px;
+    color:var(--text-muted);
+    line-height:1.6;
+  }
+  footer strong{color:var(--text);}
+  /* スマホ向け(11-07): 文字を少し大きく、ボタンは押しやすく横いっぱいに */
+  @media (max-width:600px){
+    body{padding:0 12px 48px; -webkit-text-size-adjust:100%;}
+    header.mast{padding-block:18px 12px; gap:8px 10px;}
+    .mast-sub{font-size:13.5px;}
+    .mast-badge{margin-left:0;}
+    #langToggle{margin-left:auto;}
+    section{margin-top:18px;}
+    .about{padding:12px 14px; font-size:14px;}
+    .glossary summary{padding:12px 14px; font-size:15px;}
+    .glossary dl{padding:12px 14px 14px;}
+    .glossary dt{font-size:15px;}
+    .glossary dd{font-size:14px;}
+    .controls{padding:12px; gap:8px;}
+    .controls .btn{flex:1 1 100%; min-height:46px; font-size:15px; text-align:center; display:flex; align-items:center; justify-content:center;}
+    .file-name{width:100%; font-size:13px; word-break:break-all;}
+    .controls .hint{font-size:13px;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .stat{padding:12px 14px;}
+    h2.section-title{font-size:16px;}
+    .finding{padding:12px 12px 13px; gap:10px;}
+    .finding-title{font-size:15.5px;}
+    .finding-desc{font-size:14.5px;}
+    .finding-checks{font-size:14px;}
+    .readout{font-size:14px;}
+    .term-toggle{font-size:13.5px; padding:4px 0;}
+    .term-body{font-size:13.5px;}
+    .rangebar{max-width:none;}
+    .finding-chart{align-items:stretch;}
+    .finding-chart canvas{width:100%; height:72px;}
+    .modal{padding:8px;}
+    .modal-card{padding:12px 12px 14px; max-height:calc(100vh - 16px);}
+    .ac-tools .btn{min-height:40px;}
+    table.chantable{font-size:13px;}
+    footer{font-size:13px;}
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div>
+      <div class="mast-title">MEMS Log Diagnostics LAB</div>
+      <div class="mast-sub" id="mastSub">Rover Mini SPi(MEMS 1.3)の走行ログから、異常の可能性と確認ポイントを提示する無料ツール</div>
+    </div>
+    <button type="button" class="btn" id="langToggle" style="margin-left:auto;">EN / 日本語</button>
+    <div class="mast-badge" id="mastBadge">非公式・無料・個人プロジェクト</div>
+  </header>
+
+  <section class="panel about">
+    <p id="aboutP1"><a href="https://github.com/RoverMEMS/RoverMEMS" target="_blank" rel="noopener">RoverMEMS</a>(Rover Mini MEMS 1.3診断アプリ)の姉妹ツールです。ブラウザの中だけで動作し、読み込んだログはどこにも送信されません。判定に使っているしきい値・診断ロジックの多くは <a href="https://memsfcr.co.uk/" target="_blank" rel="noopener">MemsFCR</a>(memsfcr.co.uk / GitHub: andrewdjackson/rosco)が公開している情報を参考にしています。</p>
+    <p id="aboutP2"><strong>これは目安を示すツールであり、実車の点検・整備士の診断に代わるものではありません。</strong>最終判断は必ずご自身の車の状態・専門家の意見と合わせて行ってください。</p>
+  </section>
+
+  <details class="panel glossary" id="glossaryPanel" open>
+    <summary id="glossarySummary">はじめに: 出てくる用語の解説(タップで開閉)</summary>
+    <dl id="glossaryList"></dl>
+  </details>
+
+  <section class="panel controls">
+    <button class="btn primary" id="btnSample">サンプルログを生成して試す</button>
+    <label class="btn" for="fileInput" id="fileLabel">CSVログを読み込む</label>
+    <input type="file" id="fileInput" accept=".csv,text/csv">
+    <button type="button" class="btn" id="btnAllCharts">全項目のグラフを見る(全時間帯)</button>
+    <span class="file-name" id="fileName">サンプルデータ表示中</span>
+    <div class="hint" id="controlsHint">RoverMEMSアプリの走行ログCSV(旧10列 / 全項目の新しい形式どちらも可)を読み込めます。列が足りない場合はその項目の判定だけ自動的にスキップされます。「サンプルログを生成」は毎回ランダムな異常パターンを仕込んだ架空データを作ります(実データではありません)。</div>
+  </section>
+
+  <section id="statsSection">
+    <h2 class="section-title"><span id="stTitleSummary">検出結果サマリー</span></h2>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section id="mapSection" hidden>
+    <h2 class="section-title"><span id="stTitleMap">走った場所</span></h2>
+    <button type="button" class="btn" id="btnMap">地図を表示</button>
+    <div id="mapBox" hidden>
+      <div class="map-tools">
+        <label><span id="mapColorLabel">線の色</span> <select id="mapColor"></select></label>
+        <span class="map-scale mono"><span id="mapMin"></span><span class="map-bar"></span><span id="mapMax"></span></span>
+      </div>
+      <div id="routeMap"></div>
+    </div>
+    <div class="map-note" id="mapNote"></div>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span id="stTitleCritical">明確な異常</span> <span class="count" id="cntCritical"></span></h2>
+    <div class="findings" id="findingsCritical"></div>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span id="stTitleWarning">要注意</span> <span class="count" id="cntWarning"></span></h2>
+    <div class="findings" id="findingsWarning"></div>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span id="stTitleTrend">徐々な悪化傾向(実験的・Tier T)</span> <span class="count" id="cntTrend"></span></h2>
+    <div class="findings" id="findingsTrend"></div>
+  </section>
+
+  <section>
+    <h2 class="section-title"><span id="stTitleInfo">参考情報</span> <span class="count" id="cntInfo"></span></h2>
+    <div class="findings" id="findingsInfo"></div>
+  </section>
+
+  <details class="raw">
+    <summary id="rawSummary">読み込んだ全チャンネルの生データ一覧を見る</summary>
+    <div class="table-scroll">
+      <table class="chantable" id="chanTable"></table>
+    </div>
+  </details>
+
+  <footer id="footerContent">
+    <strong>これは目安です。実車の点検・整備士の判断に代わるものではありません。</strong><br>判定の基準は、MemsFCR(memsfcr.co.uk / GitHub: andrewdjackson/rosco)のプログラムと解説ページ、整備書(Haynes)の数字を元にしています。所見ごとの「根拠」は、その基準の数字の出どころです(重要度とは別)。MemsFCRの判定 = MemsFCRのプログラムと同じ基準、資料 = MemsFCRの解説ページや整備書の数字、このツール独自 = 資料に数字が無くこのツールで決めた基準、独自・実験的 = 走行中の変化を見る試験的な仕組み。資料と実車のログが食い違う場合(例: パージは実車で動いていた)は、実車のログを優先しています。<br>故障コード(DTC)は、意味が確認できている4ビットだけを判定に使い、それ以外は生の値の表示だけにしています。
+  </footer>
+</div>
+
+<div class="modal" id="chartModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="chartTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="chartTitle"></div>
+        <div class="modal-sub mono" id="chartSub"></div>
+      </div>
+      <button type="button" class="btn modal-close" id="chartClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-legend" id="chartLegend"></div>
+    <canvas id="bigChart"></canvas>
+    <div class="modal-note" id="chartHint"></div>
+    <div class="modal-runs" id="chartRuns"></div>
+  </div>
+</div>
+
+<div class="modal" id="acModal" hidden>
+  <div class="modal-card ac-card" role="dialog" aria-modal="true" aria-labelledby="acTitle">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="acTitle"></div>
+        <div class="modal-sub mono" id="acFile"></div>
+      </div>
+      <button type="button" class="btn modal-close" id="acClose" aria-label="Close">✕</button>
+    </div>
+    <div class="ac-tools">
+      <button type="button" class="btn" id="acAll"></button>
+      <button type="button" class="btn" id="acIn" aria-label="Zoom in">＋</button>
+      <button type="button" class="btn" id="acOut" aria-label="Zoom out">−</button>
+      <button type="button" class="btn" id="acLeft" aria-label="Earlier">◀</button>
+      <button type="button" class="btn" id="acRight" aria-label="Later">▶</button>
+      <span class="mono ac-range" id="acRange"></span>
+      <span class="mono ac-cursor" id="acCursor"></span>
+    </div>
+    <details class="ac-pick">
+      <summary id="acPickTitle"></summary>
+      <div class="ac-chips" id="acChips"></div>
+    </details>
+    <div class="modal-note" id="acHint"></div>
+    <div id="acRows"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // タッチ操作の端末(スマホ・タブレット)か。案内文の「クリック/タップ」を切り替える
+  var IS_TOUCH = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
+
+  /* ---------- language state ---------- */
+  var LANG = (function(){ try{ return localStorage.getItem("memsLang")||"ja"; }catch(e){ return "ja"; } })();
+  var lastParsed = null, lastFindings = null, lastSource = null;
+  function T(ja,en){ return LANG==="ja"?ja:en; }
+  function setLang(l){
+    closeChart();
+    closeAllCharts();
+    LANG = l;
+    try{ localStorage.setItem("memsLang", l); }catch(e){}
+    document.documentElement.lang = l;
+    applyStaticI18n();
+    renderGlossary();
+    if (lastSource && lastSource.kind==="sample"){ runSample(lastSource.csv, lastSource.scenarioKeys); }
+    else if (lastSource && lastSource.kind==="file"){ run(lastSource.text, lastSource.name); }
+  }
+
+  /* ---------- static (non-generated) UI text ---------- */
+  var STATIC_TEXT = {
+    mastSub:{ja:"Rover Mini SPi(MEMS 1.3)の走行ログから、異常の可能性と確認ポイントを提示する無料ツール",
+      en:"A free tool that reads Rover Mini SPi (MEMS 1.3) driving logs and suggests possible issues and what to check"},
+    mastBadge:{ja:"非公式・無料・個人プロジェクト",en:"Unofficial · Free · Personal project"},
+    aboutP1:{ja:'<a href="https://github.com/RoverMEMS/RoverMEMS" target="_blank" rel="noopener">RoverMEMS</a>(Rover Mini MEMS 1.3診断アプリ)の姉妹ツールです。ブラウザの中だけで動作し、読み込んだログはどこにも送信されません。判定に使っているしきい値・診断ロジックの多くは <a href="https://memsfcr.co.uk/" target="_blank" rel="noopener">MemsFCR</a>(memsfcr.co.uk / GitHub: andrewdjackson/rosco)が公開している情報を参考にしています。',
+      en:'A companion tool to <a href="https://github.com/RoverMEMS/RoverMEMS" target="_blank" rel="noopener">RoverMEMS</a> (a Rover Mini MEMS 1.3 diagnostic app). It runs entirely in your browser — logs you load are never sent anywhere. Most of the thresholds and diagnostic logic are based on information published by <a href="https://memsfcr.co.uk/" target="_blank" rel="noopener">MemsFCR</a> (memsfcr.co.uk / GitHub: andrewdjackson/rosco).'},
+    aboutP2:{ja:"<strong>これは目安を示すツールであり、実車の点検・整備士の診断に代わるものではありません。</strong>最終判断は必ずご自身の車の状態・専門家の意見と合わせて行ってください。",
+      en:"<strong>This tool only gives a rough indication — it is not a substitute for inspecting the real car or a mechanic's diagnosis.</strong> Always make your final judgment together with the actual condition of your car and expert opinion."},
+    glossarySummary:{ja:"はじめに: 出てくる用語の解説(タップで開閉)",en:"Start here: glossary of terms used (tap to expand)"},
+    btnSample:{ja:"サンプルログを生成して試す",en:"Generate a sample log to try"},
+    fileLabel:{ja:"CSVログを読み込む",en:"Load a CSV log"},
+    btnAllCharts:{ja:"全項目のグラフを見る(全時間帯)",en:"Chart every channel (whole log)"},
+    controlsHint:{ja:"RoverMEMSアプリの走行ログCSV(旧10列 / 全項目の新しい形式どちらも可)を読み込めます。列が足りない場合はその項目の判定だけ自動的にスキップされます。「サンプルログを生成」は毎回ランダムな異常パターンを仕込んだ架空データを作ります(実データではありません)。",
+      en:"You can load a RoverMEMS app driving log CSV (either the old 10-column or the newer all-channel format). If some columns are missing, only the checks for those columns are skipped automatically. \"Generate a sample log\" builds fictional data with a random set of injected issues each time (not your real data)."},
+    stTitleSummary:{ja:"検出結果サマリー",en:"Summary of findings"},
+    stTitleMap:{ja:"走った場所",en:"Where you drove"},
+    btnMap:{ja:"地図を表示",en:"Show map"},
+    mapColorLabel:{ja:"線の色",en:"Line colour"},
+    mapNote:{ja:"線をタップすると、その場所のデータが出ます。地図の画像はOpenStreetMapから読み込みます(ログは送信しません)。",
+      en:"Tap the line to see the data at that spot. Map images are loaded from OpenStreetMap (your log is not sent)."},
+    stTitleCritical:{ja:"明確な異常",en:"Clear issues"},
+    stTitleWarning:{ja:"要注意",en:"Caution"},
+    stTitleTrend:{ja:"徐々な悪化傾向(実験的)",en:"Worsening trend (experimental)"},
+    stTitleInfo:{ja:"参考情報",en:"Reference"},
+    rawSummary:{ja:"読み込んだ全チャンネルの生データ一覧を見る",en:"View raw data for every channel that was loaded"},
+    footerContent:{
+      ja:'<strong>これは目安です。実車の点検・整備士の判断に代わるものではありません。</strong><br>判定の基準は、MemsFCR(memsfcr.co.uk / GitHub: andrewdjackson/rosco)のプログラムと解説ページ、整備書(Haynes)の数字を元にしています。所見ごとの「根拠」は、その基準の数字の出どころです(重要度とは別)。MemsFCRの判定 = MemsFCRのプログラムと同じ基準、資料 = MemsFCRの解説ページや整備書の数字、このツール独自 = 資料に数字が無くこのツールで決めた基準、独自・実験的 = 走行中の変化を見る試験的な仕組み。資料と実車のログが食い違う場合(例: パージは実車で動いていた)は、実車のログを優先しています。<br>故障コード(DTC)は、意味が確認できている4ビットだけを判定に使い、それ以外は生の値の表示だけにしています。',
+      en:'<strong>This is a rough guide only. It does not replace inspecting the real car or a mechanic\'s judgment.</strong><br>The thresholds come from MemsFCR\'s program and write-ups (memsfcr.co.uk / GitHub: andrewdjackson/rosco) and figures in the Haynes manual. Each finding\'s "Basis" says where its numbers come from (separate from how serious it is): MemsFCR\'s own check = the same threshold as MemsFCR\'s program; published docs = figures from MemsFCR\'s write-ups or Haynes; this tool\'s own judgment = no published figure, so this tool set one; own, experimental = a trial check for changes during the drive. Where the docs and real logs disagree (e.g. the purge valve did move on the real car), the real log wins.<br>For fault codes (DTCs), only the 4 bits with a confirmed meaning are used for checks; everything else is shown only as a raw value.'}
+  };
+  function applyStaticI18n(){
+    Object.keys(STATIC_TEXT).forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = LANG==="ja" ? STATIC_TEXT[id].ja : STATIC_TEXT[id].en;
+    });
+    var toggle = document.getElementById("langToggle");
+    if (toggle) toggle.textContent = LANG==="ja" ? "English" : "日本語";
+  }
+
+  /* ---------- all-channel detailed-log layout (matches DataLogger.kt) ---------- */
+  var COLUMN_LABELS = {
+    time:{ja:"経過時間",en:"Elapsed time"}, engineSpeed:{ja:"エンジン回転数(rpm)",en:"Engine speed (rpm)"},
+    waterTemp:{ja:"冷却水温(°C)",en:"Coolant temp (°C)"},
+    intakeAirTemp:{ja:"吸気温(°C)",en:"Intake air temp (°C)"}, throttleVoltage:{ja:"スロットルポテンショ電圧(V)",en:"Throttle pot voltage (V)"},
+    manifoldPressure:{ja:"吸気管圧力 MAP(kPa)",en:"Manifold pressure MAP (kPa)"}, idleBypassPos:{ja:"アイドルステッパー位置",en:"IAC stepper position"},
+    mainVoltage:{ja:"バッテリー電圧(V)",en:"Battery voltage (V)"}, idleswitch:{ja:"アクセルペダルスイッチ",en:"Accelerator pedal switch"}, closedloop:{ja:"クローズドループ",en:"Closed loop"},
+    lambdaVoltage_mV:{ja:"O2センサー電圧(mV)",en:"O2 sensor voltage (mV)"}, ambientTemp:{ja:"外気温(°C)※未搭載車あり",en:"Ambient temp (°C) *not fitted on some cars"},
+    fuelTemp:{ja:"燃料温度(°C)※未搭載車あり",en:"Fuel temp (°C) *not fitted on some cars"}, throttleAngle:{ja:"スロットル開度(°)",en:"Throttle angle (°)"},
+    airFuelRatio:{ja:"空燃比※この車では固定値",en:"Air/fuel ratio *fixed value on this car"}, parkNeutralSwitch:{ja:"P/Nスイッチ",en:"Park/Neutral switch"},
+    coolantTempSensorFault:{ja:"水温センサー故障フラグ",en:"Coolant sensor fault flag"}, intakeAirTempSensorFault:{ja:"吸気温センサー故障フラグ",en:"Intake temp sensor fault flag"},
+    fuelPumpCircuitFault:{ja:"燃料ポンプ回路故障フラグ",en:"Fuel pump circuit fault flag"}, throttlePotCircuitFault:{ja:"スロットルポテンショ回路故障フラグ",en:"Throttle pot circuit fault flag"},
+    idleSpeedDeviation:{ja:"アイドル回転偏差",en:"Idle speed deviation"}, idleError:{ja:"アイドルエラー(意味未確定の値)",en:"Idle error (meaning unconfirmed)"}, idleBasePos:{ja:"アイドル基準位置",en:"Idle base position"},
+    ignitionAdvance:{ja:"点火時期進角(°)",en:"Ignition advance (°)"}, coilTime:{ja:"コイル通電時間(ms)",en:"Coil charge time (ms)"},
+    lambdaFrequency:{ja:"O2センサー周波数※未使用",en:"O2 sensor frequency *unused"}, lambdaDutyCycle:{ja:"O2センサーデューティ比※未使用",en:"O2 sensor duty cycle *unused"},
+    lambdaStatus:{ja:"O2センサー状態",en:"O2 sensor status"}, longTermFuelTrim:{ja:"長期燃調トリム(%)",en:"Long-term fuel trim (%)"}, shortTermFuelTrim:{ja:"短期燃調トリム(%)",en:"Short-term fuel trim (%)"},
+    purgeDutyCycle:{ja:"キャニスターパージ デューティ比",en:"Canister purge duty cycle"},
+    idleHot:{ja:"アイドルHot(暖機後のステッパー目標)",en:"Idle hot (warm stepper target)"}, idleSpeedOffset:{ja:"アイドル回転オフセット",en:"Idle speed offset"},
+    dtc2:{ja:"故障コード バイト2(未解読)",en:"Fault code byte 2 (undecoded)"}, dtc3:{ja:"故障コード バイト3(未解読)",en:"Fault code byte 3 (undecoded)"}, dtc4:{ja:"故障コード バイト4(未解読)",en:"Fault code byte 4 (undecoded)"},
+    dtc0:{ja:"故障コード バイト0(生の値)",en:"Fault code byte 0 (raw)"}, dtc1:{ja:"故障コード バイト1(生の値)",en:"Fault code byte 1 (raw)"},
+    crankshaftPos:{ja:"クランク角センサー関連の値(意味は未確認)",en:"Crankshaft sensor value (meaning unconfirmed)"},
+    ignitionAdvanceOffset:{ja:"点火補正の段数",en:"Ignition adjustment steps"}, gpsSpeed:{ja:"GPS車速(km/h)",en:"GPS speed (km/h)"},
+    stepperLimit:{ja:"ステップモーター限界の目安",en:"Stepper limit indicator"},
+    iacPositionFb:{ja:"IACポジション(別の命令で読んだ値・試験用)",en:"IAC position (read by a separate command, test only)"},
+    gearSignal:{ja:"インヒビタースイッチ(AT)",en:"Inhibitor switch (AT)"},
+    gpsLat:{ja:"位置(緯度)",en:"Position (latitude)"}, gpsLon:{ja:"位置(経度)",en:"Position (longitude)"}
+  };
+  // 「根拠」バッジ: 重要度(危険/要注意)とは別に、その基準の数字がどこから来たかを示す
+  var TIER_LABELS = {
+    A:{ja:"根拠: MemsFCRの判定",en:"Basis: MemsFCR's own check"},
+    B:{ja:"根拠: 資料(MemsFCR解説・整備書)",en:"Basis: published docs (MemsFCR, Haynes)"},
+    C:{ja:"根拠: このツール独自",en:"Basis: this tool's own judgment"},
+    T:{ja:"独自・実験的",en:"Own, experimental"}
+  };
+  function tierLabel(t){ var e=TIER_LABELS[t]; return e ? (LANG==="ja"?e.ja:e.en) : t; }
+  function colLabel(name){ var e=COLUMN_LABELS[name]; return e ? (LANG==="ja"?e.ja:e.en) : name; }
+  var UNUSED_COLS = {ambientTemp:1, fuelTemp:1, lambdaFrequency:1, lambdaDutyCycle:1, airFuelRatio:1};
+  var BOOL_COLS = {idleswitch:1, closedloop:1, parkNeutralSwitch:1, coolantTempSensorFault:1,
+    intakeAirTempSensorFault:1, fuelPumpCircuitFault:1, throttlePotCircuitFault:1, lambdaStatus:1, gearSignal:1};
+
+  /* ---------- glossary: plain-language explanations, shown as a top-level reference list
+     and contextually inside each finding card via the "？この用語について" toggle ---------- */
+  var GLOSSARY = [
+    {keys:["longTermFuelTrim","shortTermFuelTrim"],
+      title:{ja:"燃料トリム(長期/短期)ってなに?",en:"What is fuel trim (long/short term)?"},
+      body:{ja:"ECUには「この回転数・この吸気圧なら、だいたいこれくらい燃料を出せばいい」という基本レシピがあります。でも実際に噴射した後、排気管のO2センサーが「濃い/薄い」を教えてくれるので、ECUはそれを見て基本レシピをこっそり微調整します。これが燃料トリムです。短期は今この瞬間の素早い調整、長期はしばらく走って落ち着いた平均的な調整量です。プラス(+)は「燃料を足している」=放っておくと薄すぎた、マイナス(-)は「燃料を減らしている」=放っておくと濃すぎた、という意味。ずっと0%近くならレシピと実際がよく合っている証拠、いつも大きくズレているなら燃料まわりか、判断材料になっているO2センサー自体を疑うサインです。アプリの「シンプル」表示・「詳細」表示どちらも、この0を基準にした見せ方で統一されています。",
+        en:"The ECU has a base \"recipe\": for this RPM and this intake pressure, inject roughly this much fuel. But after actually injecting, the O2 sensor in the exhaust tells it whether the mix came out rich or lean, so the ECU quietly nudges the base recipe based on that. That nudge is fuel trim. Short-term is the fast, moment-to-moment nudge; long-term is the settled average after driving a while. Positive (+) means the ECU is adding fuel — left alone it would've been too lean. Negative (-) means it's removing fuel — left alone it would've been too rich. Staying near 0% means the recipe matches reality well; a persistent large offset points at the fuel system or a biased O2 sensor. Both the app's \"Simple\" and \"Detailed\" views now use this same 0-centered scale."}},
+    {keys:["lambdaVoltage_mV"], title:{ja:"ラムダ電圧(O2センサー電圧)ってなに?",en:"What is lambda voltage (O2 sensor voltage)?"},
+      body:{ja:"排気ガスの中の酸素の量を見て、「今の混合気は濃いか薄いか」をECUに伝えるセンサーの電圧です。健全なら、濃い→薄い→濃い…と1秒間に何度も電圧が上下に振れます(0〜1000mVくらいの間を行ったり来たり)。振れずに一つの値に張り付いていたら、センサーが壊れているか配線が切れている可能性があります。",
+        en:"The voltage from the sensor that watches leftover oxygen in the exhaust and tells the ECU whether the mixture is currently rich or lean. When healthy it swings rich→lean→rich several times a second (roughly 0-1000mV back and forth). If it sits flat at one value instead of swinging, the sensor may be dead or its wiring may be broken."}},
+    {keys:["manifoldPressure"], title:{ja:"MAP(吸気管圧力)ってなに?",en:"What is MAP (manifold pressure)?"},
+      body:{ja:"エンジンが空気を吸い込む通り道(吸気管)の中の圧力です。アイドリング中はピストンが強く空気を吸い込むので圧力は低め(真空に近い)、アクセルを踏んで空気がたくさん入ると圧力は上がります。この車のECUはこの圧力を直接読んで燃料の量を決めているので、アイドル中の圧力がいつもより高いと、どこかから余分な空気が入り込んでいる(空気漏れ)サインになります。",
+        en:"The pressure inside the intake manifold, the passage the engine breathes through. At idle the pistons pull hard against a nearly-closed throttle, so pressure reads low (close to vacuum); press the accelerator and more air enters, so pressure rises. This car's ECU reads this pressure directly to calculate fuel, so a higher-than-normal reading at idle is a sign that extra air is sneaking in somewhere (a vacuum leak)."}},
+    {keys:["idleBypassPos"], title:{ja:"IACポジション(アイドルステッパー)ってなに?",en:"What is IAC position (idle stepper)?"},
+      body:{ja:"アイドリング中の回転数を保つために、スロットルを迂回する小さな空気の通り道を開け閉めしている小さなモーターの、今の位置です。回転数が下がりそうになったら少し開いて空気を増やし、上がりそうになったら閉じて空気を減らします。位置の数字が低いほど「閉じ気味」、高いほど「開き気味」です。似た項目に「アイドルベース位置」がありますが、そちらはIACポジションの基準・目標にあたる値です。",
+        en:"The current position of a small motor that opens and closes a tiny air passage bypassing the throttle, to hold idle speed steady. If RPM starts to drop it opens a bit to let in more air; if RPM starts to climb it closes to let in less. A lower number means more closed, a higher number means more open. The related \"Idle base position\" field is the reference/target this position is measured against."}},
+    {keys:["idleBasePos"], title:{ja:"アイドルベース位置ってなに?",en:"What is idle base position?"},
+      body:{ja:"IACポジション(実際のステッパーの位置)の「基準」となる位置です。水温によって変わり、冷えているときは高め(多めに開ける前提)、温まったら低めになります。実際のIACポジションとこの基準値が大きくズレ続けている場合、アイドル制御がうまくいっていないサインです。",
+        en:"The \"reference\" position that the actual IAC position is measured against. It shifts with coolant temperature — higher (more open) when cold, lower once warm. If the actual IAC position keeps drifting far from this reference, idle control isn't working well."}},
+    {keys:["idleError"], title:{ja:"アイドルエラーってなに?",en:"What is idle error?"},
+      body:{ja:"0x7Dデータの20番目のバイトです。MemsFCRのサイトでは「idle error」と書かれていますが、MemsFCRのプログラムでは「不明なバイト」扱いで、換算式も示されていません。作者の実車(1996年式SPi)では127〜135付近で動いていました。意味が確定していないので、このツールでは判定に使っていません。",
+        en:"Byte 20 of the 0x7D data. MemsFCR's website calls it \"idle error\", but MemsFCR's own code treats it as an unknown byte with no conversion. On the author's car (1996 SPi) it moved around 127-135. Since its meaning isn't settled, this tool doesn't use it for any check."}},
+    {keys:["idleSpeedDeviation"], title:{ja:"アイドル回転偏差ってなに?",en:"What is idle speed deviation?"},
+      body:{ja:"アイドル中の回転数の細かいブレ(目標に対する瞬間的なズレ)です。「アイドルエラー」と近い概念ですが、こちらはより短いスパンでの動きを表しています。数値が大きく動き続ける場合、点火や燃調、あるいはIACバルブの反応の遅れなどが影響している可能性があります。",
+        en:"The fine, moment-to-moment wobble in idle RPM around the target. Related to \"idle error\" but on a shorter timescale. If it keeps moving a lot, ignition, fuelling, or a slow-responding IAC valve could be contributing."}},
+    {keys:["mainVoltage"], title:{ja:"バッテリー電圧ってなに?",en:"What is battery voltage?"},
+      body:{ja:"エンジンがかかっている間は、オルタネーター(発電機)がバッテリーを充電しながら車の電装品に電気を送っています。走行中の電圧がエンジン停止時(12V前後)よりあまり上がらないままなら、発電がうまくいっていない、またはどこかで電気が逃げている(アース不良など)可能性があります。",
+        en:"While the engine runs, the alternator charges the battery and powers the car's electrics at the same time. If the running voltage stays close to the engine-off level (around 12V) instead of rising, charging may not be working properly, or current may be leaking away somewhere (a bad earth/ground connection, for example)."}},
+    {keys:["throttleVoltage"], title:{ja:"スロットル電圧(スロットルポテンショメーター)ってなに?",en:"What is throttle voltage (throttle potentiometer)?"},
+      body:{ja:"アクセルペダルと連動したスロットルバルブが、今どれくらい開いているかをECUに伝えるセンサーの電圧です。可変抵抗(ボリュームつまみのようなもの)でできていて、踏み込むほど電圧が上がります。アプリの詳細表示にある「スロットル開度(°)」は、この電圧を角度に変換して分かりやすく表示したものです。",
+        en:"The voltage from the sensor that tells the ECU how far open the throttle blade (linked to the accelerator pedal) currently is. It's built from a variable resistor (like a volume knob) — the further you press, the higher the voltage. The app's Detailed-view \"throttle angle (°)\" is this same voltage converted into a more intuitive angle."}},
+    {keys:["throttleAngle"], title:{ja:"スロットル開度ってなに?",en:"What is throttle angle?"},
+      body:{ja:"スロットル電圧を角度(°)に変換した値で、「今アクセルがどれくらい開いているか」を直感的に表したものです。中身はスロットル電圧と同じセンサーの情報です。",
+        en:"Throttle voltage converted into an angle (°), giving an intuitive sense of how far the throttle is open right now. It comes from the exact same sensor as throttle voltage."}},
+    {keys:["waterTemp"], title:{ja:"水温ってなに?",en:"What is coolant temperature?"},
+      body:{ja:"冷却水の温度をECUに伝えるセンサーの値です。エンジンが冷えている間は燃料を多めに、温まったら通常通りに、といった調整のもとになる大事な情報です。",
+        en:"The reading from the sensor that tells the ECU how hot the coolant is. It's a key input for decisions like running richer while cold and switching to normal fuelling once warm."}},
+    {keys:["intakeAirTemp"], title:{ja:"吸気温度ってなに?",en:"What is intake air temperature?"},
+      body:{ja:"エンジンに吸い込む空気そのものの温度です。外気温に、エンジンルームの熱の影響が多少乗った値になります。水温センサーとは別の場所についている、別のセンサーです。",
+        en:"The temperature of the air actually being drawn into the engine — close to outside air temperature, with a bit of engine-bay heat mixed in. It's a separate sensor in a separate location from the coolant temp sensor."}},
+    {keys:["coilTime"], title:{ja:"コイル時間ってなに?",en:"What is coil time?"},
+      body:{ja:"点火プラグに火花を飛ばすための電気を、コイルにどれくらいの時間ためたか(充電時間)です。長すぎると、コイルや配線に問題があるサインになることがあります。",
+        en:"How long the ignition coil was charged before firing the spark plug. Too long can be a sign of a coil or wiring problem."}},
+    {keys:["ignitionAdvance"], title:{ja:"点火進角ってなに?",en:"What is ignition advance?"},
+      body:{ja:"ピストンが一番上に来る少し手前で点火プラグに火花を飛ばしますが、「どれくらい手前で飛ばすか」を角度で表したものです。回転数や負荷によって変わります。この診断ツールでは、この項目について自信を持って言える正常範囲の情報が見つからなかったため、数値そのものへの異常判定はしていません(値が全く動かない場合のみ、別の理由でセンサー系統の異常として拾うことがあります)。",
+        en:"The spark plug fires a bit before the piston reaches the very top of its stroke; this is how many degrees early, as an angle. It varies with RPM and load. This tool didn't find a normal range it could state with confidence, so it doesn't judge the value itself (only flags it separately if it stops moving entirely, which points at a sensor/signal problem)."}},
+    {keys:["closedloop"], title:{ja:"クローズドループってなに?",en:"What is closed loop?"},
+      body:{ja:"O2センサーの情報を使って燃料をリアルタイムに微調整している状態のことです(「フィードバック制御中」という意味)。エンジンが温まる前など、O2センサーがまだ働けない間は「オープンループ」といって、あらかじめ決めた値で燃料を出す状態になります。",
+        en:"The state where the ECU is actively fine-tuning fuel using real-time O2 sensor feedback. Before the O2 sensor is ready to work (e.g. before warm-up), the ECU runs \"open loop\" instead, using pre-set fuelling values."}},
+    {keys:["airFuelRatio"], title:{ja:"空燃比ってなに?",en:"What is air/fuel ratio?"},
+      body:{ja:"空気と燃料の混ざり具合を表す数値です。ただしこのECUでは、この項目の値が実際には更新されずほぼ固定のままという報告があります。参考程度にとどめ、混合気の濃い薄いはラムダ電圧・燃料トリムの方を優先して見ることをおすすめします。",
+        en:"A number describing the air-to-fuel mixing ratio. On this ECU, though, reports suggest this field barely updates and sits near a fixed value in practice. Treat it as reference only, and prefer lambda voltage and fuel trim for judging rich/lean."}},
+    {keys:["lambdaFrequency","lambdaDutyCycle"], title:{ja:"ラムダセンサー周波数・デューティ比ってなに?",en:"What are lambda sensor frequency / duty cycle?"},
+      body:{ja:"本来はO2センサーの信号の詳しい波形情報(振れる速さ・比率)を表すはずの項目ですが、この車のECUではこれらの項目は実際には使われておらず、常に固定値が入ります。アプリの画面にも表示されますが、診断には使えないため、このツールでは判定対象から外しています。",
+        en:"These are meant to describe the fine detail of the O2 sensor's waveform (how fast/what proportion it switches), but on this ECU they're not actually populated — they read a fixed value. The app still shows them, but they're not usable for diagnosis, so this tool excludes them from judgment."}},
+    {keys:["lambdaStatus"], title:{ja:"ラムダセンサー状態ってなに?",en:"What is lambda sensor status?"},
+      body:{ja:"O2センサーがECUから見て「有効(使える状態)」か「無効」かを表す項目です。",
+        en:"Whether the ECU currently considers the O2 sensor \"enabled\" (usable) or \"disabled\"."}},
+    {keys:["purgeDutyCycle"], title:{ja:"キャニスターパージデューティ比ってなに?",en:"What is canister purge duty cycle?"},
+      body:{ja:"給油口の近くなどにある「キャニスター」という部品にたまった燃料の蒸気を、少しずつ吸気側に戻す(パージする)ためのバルブの開き具合です。MemsFCRのサイトでは「このECUでは使われず0のまま」とされていますが、作者の実車(1996年式SPi)では0〜80で動いていることを確認しました(2026年10月)。正常範囲の資料が無いので、判定には使っていません。",
+        en:"How far open the valve is that bleeds fuel vapour, collected in a \"canister\" near the filler, back into the intake. MemsFCR's website says this ECU doesn't use it and it reads 0, but on the author's car (1996 SPi) it was seen moving 0-80 (October 2026). With no published normal range, this tool doesn't judge it."}},
+    {keys:["idleswitch"], title:{ja:"アクセルペダルスイッチってなに?",en:"What is the accelerator pedal switch?"},
+      body:{ja:"アクセルペダルに付いているスイッチです。ECUはこのスイッチで、アクセルが戻っている(アイドル)かを判断します。アクセルを踏むとON、足を離すとOFFになります(ECUが送ってくる値をそのまま表示しています)。",
+        en:"The switch on the accelerator pedal. The ECU uses it to know when the throttle is closed (idle). ON when you press the pedal, OFF when your foot is off (shown exactly as the ECU sends it)."}},
+    {keys:["parkNeutralSwitch"], title:{ja:"パーキング/ニュートラルスイッチってなに?",en:"What is the Park/Neutral switch?"},
+      body:{ja:"AT(オートマ)車で、シフトがパーキングまたはニュートラルに入っているかを表すスイッチです(MemsFCR)。作者の実車(AT・96年式)では、P/Nでも走行中も常にONでした。ギアが入っているかは「インヒビタースイッチ(AT)」で見てください。判定には使っていません。",
+        en:"On automatic cars, whether the shifter is in Park or Neutral (per MemsFCR). On the author's automatic ('96) it was always ON, in P/N and while driving. Use the inhibitor switch (AT) to see whether a gear is engaged. Not used for any check."}},
+    {keys:["coolantTempSensorFault","intakeAirTempSensorFault","fuelPumpCircuitFault","throttlePotCircuitFault","dtc2","dtc3","dtc4"],
+      title:{ja:"故障コード(DTC)ってなに?",en:"What are fault codes (DTCs)?"},
+      body:{ja:"ECUが自分で「ここがおかしい」と検出した時に立てるフラグです。この車のECUは実は複数のバイト(データのかたまり)で故障を管理していますが、意味がはっきり分かっているのはごく一部だけで、残りは「何か検出しているが内容は不明」としか言えません。このツールでは、意味がはっきりしている項目だけ具体的に説明し、それ以外は正直に「不明」として表示しています。",
+        en:"Flags the ECU raises itself when it detects something wrong. This ECU actually tracks faults across several bytes of data, but only a handful of individual bits have a confirmed meaning — the rest can only be described as \"something was detected, meaning unknown.\" This tool gives a specific explanation only for the confirmed bits, and honestly labels the rest as unknown."}},
+    {keys:[], title:{ja:"ECU種別(MEMS 1.3 / 1.6)の表示ってなに?",en:"What does the ECU type badge (MEMS 1.3 / 1.6) mean?"},
+      body:{ja:"アプリ画面上部のバッジに表示される、接続しているECUの種類です。MEMS 1.3とMEMS 1.6は兄弟のようなECUですが、細かい仕様が違うため、アプリが通信内容から自動的に判別しています。",
+        en:"The badge at the top of the app screen showing which ECU family it's talking to. MEMS 1.3 and 1.6 are sibling ECUs with some differences under the hood, so the app auto-detects which one it's connected to from the communication itself."}},
+    {keys:[], title:{ja:"「根拠」の表示ってなに?",en:"What does the \"Basis\" label mean?"},
+      body:{ja:"所見ごとに、その判定に使った基準の数字がどこから来たかを示しています。「危険」「要注意」といった重要度とは別のものです。MemsFCRの判定 = 実際に動いている診断ツールMemsFCRのプログラムと同じ基準。資料 = MemsFCRの解説ページや整備書(Haynes)に書かれている数字。このツール独自 = 資料に数字が無く、このツールで決めた基準。独自・実験的 = 走行中の変化を見る、このツールで考えた試験的な仕組み。",
+        en:"Each finding shows where the numbers behind it come from. This is separate from how serious it is (critical/warning). MemsFCR's own check = the same threshold as the working MemsFCR diagnostic program. Published docs = numbers stated in MemsFCR's write-ups or the Haynes manual. This tool's own judgment = no published number exists, so this tool set one. Own, experimental = a trial \"change during the drive\" check this tool came up with."}},
+    {keys:[], title:{ja:"「なりすまし正常値」ってなに?",en:"What is a \"disguised normal value\"?"},
+      body:{ja:"センサーが壊れて信号が来なくなると、ECUは「動けなくなる」代わりに、あらかじめ決められた無難な数字(代替値)をこっそり使って動き続けることがあります。多くのメーカーのECUに共通する仕組みです。厄介なのは、この代替値が一見「正常範囲内」に見えてしまうこと。このツールでは、値がずっと動かずに固定されていること自体を手がかりに、こうした隠れた故障を見つけようとしています。",
+        en:"When a sensor fails and stops sending a real signal, rather than giving up, the ECU often quietly substitutes a pre-programmed, plausible-looking fallback number and keeps running. This is a common pattern across many manufacturers' ECUs. The tricky part: that fallback number often sits right inside the \"normal\" range. This tool tries to catch this hidden failure mode by looking for a value that simply never moves, regardless of whether it looks normal."}},
+    {keys:["gearSignal"], title:{ja:"インヒビタースイッチ(AT)ってなに?",en:"What is the inhibitor switch (AT)?"},
+      body:{ja:"AT(オートマ)車で、シフトがP/N以外の時にセルモーターが回らないようにするスイッチです。整備書(ヘインズ)の配線図では、このスイッチがECUにもつながっています。作者の実車(AT)では、Dなどギアが入るとON、P/NでOFFでした。ECUが送ってくるこの値がインヒビタースイッチのものだというのは、ログの動きからの推測です。",
+        en:"On automatic cars, the switch that stops the starter turning unless the shifter is in P/N. In the Haynes wiring diagram this switch is also wired to the ECU. On the author's automatic it was ON with a gear engaged (D etc.) and OFF in P/N. That this ECU value comes from the inhibitor switch is inferred from how it behaves in logs."}},
+    {keys:["ignitionAdvanceOffset"], title:{ja:"点火補正の段数ってなに?",en:"What are ignition adjustment steps?"},
+      body:{ja:"診断アプリの点火補正(進角)で、標準から何段動かしているかです。補正していない時は0で、作者の実車では1段進めるごとに1ずつ増えました。",
+        en:"How many steps the ignition timing has been adjusted (advanced) from standard using a diagnostic app. It reads 0 with no adjustment; on the author's car it rose by 1 for each step advanced."}},
+    {keys:["stepperLimit"], title:{ja:"ステップモーター限界の目安ってなに?",en:"What is the stepper limit indicator?"},
+      body:{ja:"MemsFCRでは「jack count」と呼ばれる値で、100以上になると「ステップモーターが限界に達している」と警告されます。何を数えている値なのかは、まだ確認できていません。",
+        en:"Called \"jack count\" in MemsFCR, which warns that the stepper motor has reached its limit at 100 or more. What it actually counts is not yet confirmed."}},
+    {keys:["crankshaftPos"], title:{ja:"クランク角センサー関連の値ってなに?",en:"What is the crankshaft sensor value?"},
+      body:{ja:"MemsFCRなどで「クランク角センサー」と呼ばれている値です。何を表しているかはまだ確認できていないため、判定には使っていません。",
+        en:"A value MemsFCR and others call \"crankshaft position sensor\". What it represents is not yet confirmed, so it isn't used for any check."}},
+    {keys:["iacPositionFb"], title:{ja:"IACポジション(別の命令で読んだ値)ってなに?",en:"What is the IAC position read by a separate command?"},
+      body:{ja:"ラボ版の試験で、IACポジションを別の命令で読み比べていた値です。この命令を送るとアイドル制御が止まることが分かったため、今は記録していません(空欄になります)。",
+        en:"A value the lab version used to read the IAC position with a separate command for comparison. Sending that command was found to stop idle control, so it is no longer recorded (left blank)."}},
+  ];
+  var GLOSSARY_BY_KEY = {};
+  GLOSSARY.forEach(function(g,gi){ g.id="g"+gi; g.keys.forEach(function(k){ GLOSSARY_BY_KEY[k]=g; }); });
+
+  /* ---------- tiny seeded PRNG so "regenerate sample" gives different but reproducible-ish runs ---------- */
+  function mulberry32(a){
+    return function(){
+      a|=0; a=a+0x6D2B79F5|0;
+      var t=Math.imul(a^a>>>15,1|a);
+      t=t+Math.imul(t^t>>>7,61|t)^t;
+      return ((t^t>>>14)>>>0)/4294967296;
+    };
+  }
+
+  function fmtTime(sec){
+    var h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=Math.floor(sec%60), ms=Math.round((sec-Math.floor(sec))*1000);
+    function p(n,l){ n=""+n; while(n.length<l) n="0"+n; return n; }
+    return p(h,2)+":"+p(m,2)+":"+p(s,2)+"."+p(ms,3);
+  }
+
+  /* ---------- synthetic sample log generator: start -> warm-up -> idle -> cruise ----------
+     Each call randomly rolls a DIFFERENT set of baked-in problems (including "no problems at all"),
+     so "サンプルログを生成して試す" actually produces varied results run to run, not just noise
+     jitter around the same fixed scenario. */
+  var SCENARIOS = [
+    {key:"o2stuck", label:{ja:"O2センサー電圧が固着(未接続の代替値付近)",en:"O2 sensor voltage stuck (near disconnected fallback)"}, weight:0.4},
+    {key:"trimDrift", label:{ja:"燃調トリムが走行中にじわじわ悪化",en:"Fuel trim gradually worsens during the drive"}, weight:0.4},
+    {key:"throttleFlicker", label:{ja:"スロットルポテンショ回路故障が一瞬だけ発生",en:"Throttle pot circuit fault flickers briefly"}, weight:0.3},
+    {key:"batteryLow", label:{ja:"走行中にバッテリー電圧が13V未満まで低下",en:"Battery voltage drops below 13V while driving"}, weight:0.3},
+    {key:"vacuumLeak", label:{ja:"アイドル時のMAP上昇(バキュームリーク)",en:"Idle MAP rises (vacuum leak)"}, weight:0.3},
+    {key:"coolantFault", label:{ja:"水温が59〜60°C固定(センサー断線)",en:"Coolant temp stuck at 59-60°C (sensor open circuit)"}, weight:0.25},
+    {key:"overheat", label:{ja:"水温が115°C以上に上昇(オーバーヒート)",en:"Coolant temp climbs to 115°C or more (overheating)"}, weight:0.2}
+  ];
+  function rollScenarios(rnd){
+    var picked = {};
+    var any = false;
+    SCENARIOS.forEach(function(s){ if (rnd() < s.weight){ picked[s.key]=true; any=true; } });
+    // keep roughly a third of runs completely clean, to demonstrate the "no issues" state too
+    if (any && rnd() < 0.25){ picked = {}; any = false; }
+    return picked;
+  }
+
+  function generateSampleCsv(){
+    var rnd = mulberry32(Date.now() ^ (Math.random()*1e9|0) ^ (Math.random()*1e9|0));
+    var noise = function(amp){ return (rnd()-0.5)*2*amp; };
+    var sc = rollScenarios(rnd);
+    var N = 260; // 260 seconds @ 1Hz
+    var rows = [];
+    var header = ["time","engineSpeed","waterTemp","intakeAirTemp","throttleVoltage","manifoldPressure",
+      "idleBypassPos","mainVoltage","idleswitch","closedloop","lambdaVoltage_mV","ambientTemp","fuelTemp",
+      "throttleAngle","airFuelRatio","parkNeutralSwitch","coolantTempSensorFault","intakeAirTempSensorFault",
+      "fuelPumpCircuitFault","throttlePotCircuitFault","idleSpeedDeviation","idleError","idleBasePos",
+      "ignitionAdvance","coilTime","lambdaFrequency","lambdaDutyCycle","lambdaStatus","longTermFuelTrim",
+      "shortTermFuelTrim","purgeDutyCycle","dtc2","dtc3","dtc4","idleHot","idleSpeedOffset"];
+
+    var glitchStart = 148 + Math.floor(rnd()*6);
+    var trimPeak = 16 + rnd()*10; // vary how bad the drift gets, run to run
+
+    for (var t=0; t<N; t++){
+      var rpm, water;
+      if (t < 5){ rpm = Math.round(200 + t*140 + noise(30)); water = 15+noise(0.5); }
+      else if (t < 90){
+        rpm = Math.round(880 + noise(40));
+        water = 15 + (t-5)*(70/85) + noise(0.4);
+      } else if (t < 150){
+        rpm = Math.round(860 + noise(25));
+        water = 88 + noise(0.6);
+      } else {
+        var cyc = Math.sin((t-150)/14) * 900;
+        rpm = Math.round(2400 + cyc + noise(70));
+        water = 89 + noise(0.8);
+      }
+      var idle = t>=90 && rpm < 1300 && t<150;
+      var iat = Math.min(27, 17 + t*0.03) + noise(0.3);
+      var map_ = idle ? (30 + noise(3)) : (t<5 ? 95 : (38 + Math.max(0,Math.sin((t-150)/14))*20 + noise(3)));
+      var iac = idle ? Math.round(28 + noise(3)) : Math.round(15 + noise(4));
+      var batt = t<1 ? (10.5+noise(0.3)) : (14.1 + noise(0.15)); // cranking dip only before the engine catches
+      var tvolt = idle ? (0.45+noise(0.05)) : (1.6 + Math.max(0,Math.sin((t-150)/14))*1.6 + noise(0.1));
+      var tAngle = idle ? (8+noise(0.5)) : (20 + Math.max(0,Math.sin((t-150)/14))*22 + noise(1));
+      var idleSw = idle ? "false":"true"; // 実車と同じ: 踏むとON・離すとOFF
+      var closedLoop = t>=60 ? "true":"false";
+      var lambda = sc.o2stuck ? Math.round(435+noise(3)) : Math.round(450 + Math.sin(t*1.3)*430 + noise(20));
+      var afr = 14.2 + noise(0.3);
+      var idleErr = idle ? Math.round(15+noise(12)) : Math.round(noise(15));
+      var ltft = sc.trimDrift ? (t<150 ? (2+noise(1.5)) : (3 + (t-150)/110*trimPeak + noise(1.5))) : (noise(3));
+      var stft = noise(3);
+      var ignAdv = idle ? (9+noise(2)) : (18+Math.max(0,Math.sin((t-150)/14))*6+noise(2));
+      var coilT = 2.3 + noise(0.15);
+      var throttleFault = (sc.throttleFlicker && t>=glitchStart && t<glitchStart+5) ? "true":"false";
+      var dtc3 = "0x00";
+      var coolantFault = "false";
+
+      if (sc.batteryLow && t>=170 && t<210){ batt = 12.3 + noise(0.25); }
+      if (sc.vacuumLeak && idle){ map_ = 50 + noise(3); iac = Math.round(5 + noise(2)); }
+      if (sc.coolantFault){ water = 59.5 + noise(0.4); coolantFault = t>=90 ? "true":"false"; }
+      if (sc.overheat && t>=150){ water = Math.min(117, 89 + (t-150)*0.4) + noise(0.5); }
+
+      rows.push([
+        fmtTime(t), rpm, water.toFixed(1), iat.toFixed(1), tvolt.toFixed(2), map_.toFixed(1),
+        iac, batt.toFixed(2), idleSw, closedLoop, lambda, 255, 255,
+        tAngle.toFixed(1), afr.toFixed(2), "false", coolantFault, "false",
+        "false", throttleFault, idleErr, idleErr, idle?Math.round(30+noise(4)):Math.round(60+noise(6)),
+        ignAdv.toFixed(1), coilT.toFixed(2), 255, 255, closedLoop,
+        ltft.toFixed(1), stft.toFixed(1), 0, "0x00", dtc3, "0x00",
+        Math.round(30+noise(3)), Math.round(Math.abs(noise(10)))
+      ].join(","));
+    }
+    var scenarioKeys = SCENARIOS.filter(function(s){return sc[s.key];}).map(function(s){return s.key;});
+    return {csv:"#"+header.join(",")+"\n"+rows.join("\n")+"\n", scenarioKeys:scenarioKeys};
+  }
+
+  /* ---------- CSV parsing: header-name lookup, mirrors LogFileParser.kt so logic ports cleanly to Kotlin ---------- */
+  function parseCsv(text){
+    var lines = text.split(/\r?\n/).filter(function(l){return l.length>0;});
+    if (!lines.length) return null;
+    var header = lines[0].replace(/^#/,"").split(",").map(function(s){return s.trim();});
+    var cols = {};
+    header.forEach(function(h){ cols[h]=[]; });
+    for (var i=1;i<lines.length;i++){
+      var parts = lines[i].split(",");
+      header.forEach(function(h,idx){ cols[h].push(idx<parts.length?parts[idx].trim():""); });
+    }
+    return {header:header, cols:cols, n: lines.length-1};
+  }
+
+  function numCol(p,name){
+    if (!p.cols[name]) return null;
+    return p.cols[name].map(function(v){ var f=parseFloat(v); return isNaN(f)?null:f; });
+  }
+  function boolCol(p,name){
+    if (!p.cols[name]) return null;
+    return p.cols[name].map(function(v){ return v==="true"||v==="1"||v==="True"; });
+  }
+  function timeSecCol(p){
+    if (!p.cols.time) return null;
+    return p.cols.time.map(function(v){
+      var m = /^(\d+):(\d+):(\d+)(?:\.(\d+))?$/.exec(v);
+      if (!m) return null;
+      return (+m[1])*3600 + (+m[2])*60 + (+m[3]) + (m[4]?(+("0."+m[4])):0);
+    });
+  }
+
+  function mean(arr){ var v=arr.filter(function(x){return x!=null && !isNaN(x);}); if(!v.length) return null; return v.reduce(function(a,b){return a+b;},0)/v.length; }
+  function stddev(arr){ var v=arr.filter(function(x){return x!=null && !isNaN(x);}); if(v.length<2) return null; var m=mean(v); return Math.sqrt(v.reduce(function(a,b){return a+(b-m)*(b-m);},0)/v.length); }
+  function thirds(arr){ var v=arr.map(function(x,i){return [i,x];}).filter(function(p){return p[1]!=null;}); var k=Math.max(1,Math.floor(v.length/3)); return { first:v.slice(0,k).map(function(p){return p[1];}), last:v.slice(v.length-k).map(function(p){return p[1];}) }; }
+  function maskIndices(mask){ var r=[]; mask.forEach(function(b,i){ if(b) r.push(i); }); return r; }
+
+  /* ---------- rule engine ---------- */
+  function analyze(p){
+    var findings = [];
+    var t = timeSecCol(p) || p.cols.time.map(function(_,i){return i;});
+    var rpm = numCol(p,"engineSpeed");
+    var water = numCol(p,"waterTemp");
+    var iat = numCol(p,"intakeAirTemp");
+    var tvolt = numCol(p,"throttleVoltage");
+    var map_ = numCol(p,"manifoldPressure");
+    var iac = numCol(p,"idleBypassPos");
+    var batt = numCol(p,"mainVoltage");
+    var lambda = numCol(p,"lambdaVoltage_mV");
+    var closedLoop = boolCol(p,"closedloop");
+    var idleErr = numCol(p,"idleError");
+    var ltft = numCol(p,"longTermFuelTrim");
+    var coilT = numCol(p,"coilTime");
+
+    var running = rpm ? rpm.map(function(v){return v!=null && v>300;}) : null;
+    // アイドル・暖機の判定はMemsFCRと同じ(エンジンが回っていてスロットル開度14°以下、水温78°C以上)。
+    // スロットル開度の列が無い古い10列ログだけ、回転数とスロットル電圧で代用する。
+    var tAngle = numCol(p,"throttleAngle");
+    var idle = rpm && tAngle ? rpm.map(function(v,i){return v!=null && v>0 && tAngle[i]!=null && tAngle[i]<=14;})
+             : rpm && tvolt ? rpm.map(function(v,i){return v!=null && v>500 && v<1400 && tvolt[i]!=null && tvolt[i]<1.0;}) : null;
+    var warm = water ? water.map(function(v){return v!=null && v>=78;}) : null;
+    // 1秒以上の記録の途切れ(30秒超)は、連続した区間として扱わない
+    function contiguous(i){ return i>0 && t[i]!=null && t[i-1]!=null && (t[i]-t[i-1])<=30; }
+
+    function add(f){ findings.push(f); }
+
+    /* --- Tier A: confirmed fault-flag bits --- */
+    var faultDefs = [
+      ["coolantTempSensorFault",T("水温センサー回路の故障をECUが検出","ECU reports a coolant temp sensor circuit fault"), T("水温センサー本体・コネクタ・配線","Coolant sensor itself, connector, wiring")],
+      ["intakeAirTempSensorFault",T("吸気温センサー回路の故障をECUが検出","ECU reports an intake air temp sensor circuit fault"), T("吸気温センサー本体・コネクタ・配線","Intake temp sensor itself, connector, wiring")],
+      ["fuelPumpCircuitFault",T("燃料ポンプ駆動回路の故障をECUが検出","ECU reports a fuel pump drive circuit fault"), T("燃料ポンプ・リレー・配線","Fuel pump, relay, wiring")],
+      ["throttlePotCircuitFault",T("スロットルポテンショ回路の故障をECUが検出","ECU reports a throttle pot circuit fault"), T("スロットルボディのポテンショメーター・コネクタ・配線","Throttle body potentiometer, connector, wiring")]
+    ];
+    faultDefs.forEach(function(d){
+      var col = boolCol(p,d[0]);
+      if (!col) return;
+      var idxs = maskIndices(col);
+      if (idxs.length){
+        add({tier:"A", severity:"critical", channel:d[0],
+          title:d[1], component:d[2],
+          desc:T("ECUの故障コードで"+idxs.length+"件、直接この異常が報告されています(最初: "+ (p.cols.time[idxs[0]]) +")。",
+                 "The ECU's fault code directly reported this "+idxs.length+" time(s) (first at "+p.cols.time[idxs[0]]+")."),
+          checks:[T("配線・コネクタの接触/腐食を確認する","Check wiring/connector contact and corrosion"),T("可能なら別の個体のセンサーと交換して切り分ける","If possible, swap in a known-good sensor to isolate the fault"),T("走行中も再現するか、症状が出るタイミングを記録する","Note whether it recurs while driving and when it appears")],
+          series: col.map(function(b){return b?1:0;}), flagIdx: idxs, times:t});
+      }
+    });
+    /* --- Tier A: battery voltage while running --- */
+    if (batt && running){
+      var lowIdx = maskIndices(batt.map(function(v,i){ return running[i] && v!=null && v<13; }));
+      if (lowIdx.length){
+        var worst = Math.min.apply(null, lowIdx.map(function(i){return batt[i];}));
+        add({tier:"A", severity:"critical", channel:"mainVoltage",
+          title:T("バッテリー電圧が走行中に13V未満まで低下","Battery voltage drops below 13V while running"),
+          component:T("バッテリー・オルタネーター(発電)・アース線","Battery, alternator (charging), earth/ground strap"),
+          readout:T("目安: 13V以上 ・ 実測(最低値): <strong>"+worst.toFixed(2)+"V</strong>","Typical: 13V or above ・ Measured (lowest): <strong>"+worst.toFixed(2)+"V</strong>"),
+          range:{min:10,max:15,normalMin:13,normalMax:15,value:worst,unit:"V"},
+          desc:T("走行中に電圧が13V未満になった区間が"+lowIdx.length+"件あります(最低 "+worst.toFixed(2)+"V)。オルタネーターより先に、Miniはアース線の状態が原因になっていることが多いです。",
+                 "Voltage dropped below 13V while running in "+lowIdx.length+" sample(s) (lowest "+worst.toFixed(2)+"V). On a Mini, a bad earth/ground strap is often the culprit before the alternator itself."),
+          checks:[T("エンジンルーム〜車体のアース線の接続・錆を確認する","Check the engine-to-body earth strap connections for rust/looseness"),T("オルタネーター直近で電圧を測り、バッテリー端子との差を見る","Measure voltage right at the alternator and compare to the battery terminals"),T("バッテリー自体の健全性(比重・容量)を確認する","Check the battery's own health (specific gravity, capacity)")],
+          series: batt, flagIdx: lowIdx, times:t, threshold:13});
+      }
+    }
+
+    /* --- Tier A/B: MAP at idle (vacuum leak) --- */
+    if (map_ && idle){
+      // AT車でギアが入ったまま止まっている時は、MAPが約50kPaになるのが正常(2026-12 実車ログ)。
+      // ギア信号の列があるログでは、ギアONの時間をこの判定から外す。
+      var gear = boolCol(p,"gearSignal");
+      var idleIdx = maskIndices(idle.map(function(b,i){ return b && !(gear && gear[i]); }));
+      var idleMap = idleIdx.map(function(i){return map_[i];});
+      var mm = mean(idleMap);
+      if (mm!=null){
+        if (mm>45){
+          add({tier:"A", severity:"critical", channel:"manifoldPressure", title:T("アイドル時のMAP(吸気管圧力)が高すぎる","Idle MAP (manifold pressure) is too high"),
+            component:T("吸気系のバキューム(負圧)漏れ・インテークマニホールド","Intake vacuum leak, intake manifold"),
+            readout:T("目安: 45kPa以下 ・ 実測(アイドル平均): <strong>"+mm.toFixed(1)+"kPa</strong>","Typical: 45kPa or below ・ Measured (idle avg): <strong>"+mm.toFixed(1)+"kPa</strong>"),
+            range:{min:15,max:65,normalMin:15,normalMax:45,value:mm,unit:"kPa"},
+            desc:T("アイドル中のMAP平均が"+mm.toFixed(1)+"kPaです。MemsFCRの基準(45kPa未満、理想35kPa)を超えており、バキュームリークが疑われます。MemsFCRは1回ごとの値で判定しますが、ここではアイドル中の平均で判定しています。"+(gear?"ギアが入っている時間(AT車のD等)は除いています。":""),
+                   "Average idle MAP is "+mm.toFixed(1)+"kPa, above MemsFCR's limit (under 45kPa, ideally 35kPa) — a vacuum leak is suspected. MemsFCR judges each reading; this tool uses the idle average."+(gear?" Time with a gear engaged (e.g. D on an automatic) is excluded.":"")),
+            checks:[T("インテークマニホールドの継ぎ目・バキュームホースの亀裂を確認する","Check intake manifold joints and vacuum hoses for cracks"),T("フューエルトラップ(ブローバイ関連ホース)を指で塞いで変化を見る","Pinch the fuel/breather trap hose and see if it changes"),T("ホース類がフィッティングに奥まで刺さりすぎて内径を塞いでいないか確認する","Check that hoses aren't pushed on so far they pinch their own bore")],
+            series: map_, flagIdx: idleIdx.filter(function(i){return map_[i]>45;}), times:t, threshold:45});
+        }
+      }
+    }
+
+    /* --- Tier A: coil charge time --- */
+    if (coilT && running && batt){
+      var coilIdx = maskIndices(coilT.map(function(v,i){ return running[i] && v!=null && v>4 && batt[i]!=null && batt[i]>=13; }));
+      if (coilIdx.length){
+        var worstCoil = Math.max.apply(null, coilIdx.map(function(i){return coilT[i];}));
+        add({tier:"A", severity:"warning", channel:"coilTime", title:T("イグニッションコイルの通電時間が長い","Ignition coil charge time is long"),
+          component:T("イグニッションコイル・点火回路","Ignition coil, ignition circuit"),
+          readout:T("目安: 4ms以下 ・ 実測(最大): <strong>"+worstCoil.toFixed(2)+"ms</strong>","Typical: 4ms or below ・ Measured (max): <strong>"+worstCoil.toFixed(2)+"ms</strong>"),
+          range:{min:0,max:6,normalMin:0,normalMax:4,value:worstCoil,unit:"ms"},
+          desc:T("バッテリー電圧が十分な状態でもコイル通電時間が4msを超える区間が"+coilIdx.length+"件あります。",
+                 "Coil charge time exceeded 4ms in "+coilIdx.length+" sample(s) even while battery voltage was adequate."),
+          checks:[T("コイルの配線・コネクタを確認する","Check the coil's wiring and connector"),T("コイル自体の抵抗値を測定する","Measure the coil's own resistance")],
+          series: coilT, flagIdx: coilIdx, times:t, threshold:4});
+      }
+    }
+
+    /* --- fuel trim: MemsFCR's code has no fuel trim check. The ±10% / ~25% figures come from
+       MemsFCR's "Understanding fuel trim in detail" article (general closed-loop knowledge). --- */
+    if (ltft){
+      var hi = maskIndices(ltft.map(function(v){ return v!=null && Math.abs(v)>25; }));
+      var mid = maskIndices(ltft.map(function(v){ return v!=null && Math.abs(v)>10 && Math.abs(v)<=25; }));
+      if (hi.length){
+        var worstTrimIdx = hi.reduce(function(a,b){ return Math.abs(ltft[b])>Math.abs(ltft[a])?b:a; }, hi[0]);
+        var worstTrim = ltft[worstTrimIdx];
+        add({tier:"B", severity:"critical", channel:"longTermFuelTrim", title:T("燃調トリムが±25%を超えている(明確な燃調異常)","Fuel trim exceeds ±25% (clear fuelling issue)"),
+          component:T("燃料系統(燃圧・インジェクター)・O2センサーのバイアス","Fuel system (pressure, injectors), O2 sensor bias"),
+          readout:T("目安: ±25%以内 ・ 実測(最大): <strong>"+(worstTrim>0?"+":"")+worstTrim.toFixed(1)+"%</strong>","Typical: within ±25% ・ Measured (max): <strong>"+(worstTrim>0?"+":"")+worstTrim.toFixed(1)+"%</strong>"),
+          range:{min:-40,max:40,normalMin:-25,normalMax:25,value:worstTrim,unit:"%"},
+          desc:T("長期燃調トリムの絶対値が25%を超える区間が"+hi.length+"件あります。プラス側ならリーン(薄い)、マイナス側ならリッチ(濃い)方向です。MemsFCRの解説記事では、約25%で故障コードが出るレベルとされています。アイドルで高く、2000rpm程度まで回すと普通の値に戻るなら、軽いバキュームリークの可能性があります(MemsFCR)。",
+                 "Long-term fuel trim's absolute value exceeded 25% in "+hi.length+" sample(s). Positive means lean, negative means rich. MemsFCR's fuel trim article puts ~25% at the level where fault codes get set. If it's high at idle but returns to normal around 2000rpm, a small vacuum leak is possible (MemsFCR)."),
+          checks:[T("アイドル・2500rpm・3500rpm程度でそれぞれ30秒以上値を観察し、回転数によって傾向が変わるか確認する(全域で高いなら燃圧/インジェクター/センサーの方を疑う)","Watch the value for 30s+ each at idle, ~2500rpm, and ~3500rpm — see if it changes with RPM (if high everywhere, suspect fuel pressure/injectors/sensor instead)"),T("燃圧・インジェクターの詰まりや漏れを確認する","Check fuel pressure and injectors for clogging/leaks"),T("O2センサーの出力自体に偏りがないか確認する","Check whether the O2 sensor's own output is biased")],
+          series: ltft, flagIdx: hi, times:t, threshold:25});
+      } else if (mid.length){
+        var worstTrimIdx2 = mid.reduce(function(a,b){ return Math.abs(ltft[b])>Math.abs(ltft[a])?b:a; }, mid[0]);
+        var worstTrim2 = ltft[worstTrimIdx2];
+        add({tier:"B", severity:"warning", channel:"longTermFuelTrim", title:T("燃調トリムがやや外れ気味","Fuel trim is somewhat off"),
+          component:T("燃料系統・O2センサー","Fuel system, O2 sensor"),
+          readout:T("目安: ±10%以内 ・ 実測(最大): <strong>"+(worstTrim2>0?"+":"")+worstTrim2.toFixed(1)+"%</strong>","Typical: within ±10% ・ Measured (max): <strong>"+(worstTrim2>0?"+":"")+worstTrim2.toFixed(1)+"%</strong>"),
+          range:{min:-40,max:40,normalMin:-10,normalMax:10,value:worstTrim2,unit:"%"},
+          desc:T("長期燃調トリムの絶対値が10%を超える区間が"+mid.length+"件あります。MemsFCRの解説記事では、長期トリムは±5〜8%が普通で、10%前後を超えたら調べるべきとされています。",
+                 "Long-term fuel trim's absolute value exceeded 10% in "+mid.length+" sample(s). MemsFCR's fuel trim article says ±5-8% is normal for long-term trim and anything past about 10% should be looked into."),
+          checks:[T("アイドルと2000rpm程度で値を見比べる(アイドルだけ高いなら軽いバキュームリークの可能性)","Compare the value at idle and around 2000rpm (high only at idle suggests a small vacuum leak)"),T("経過を見て悪化していないか継続的にログを取る","Keep logging over time to see if it worsens")],
+          series: ltft, flagIdx: mid, times:t, threshold:10});
+      }
+    }
+
+    /* --- Tier A: idle hot out of range (MemsFCR isHotIdleFaulty: warm, at idle, outside 10-55) --- */
+    var idleHot = numCol(p,"idleHot");
+    if (idleHot && warm && idle){
+      var hotIdx = maskIndices(idleHot.map(function(v,i){ return warm[i] && idle[i] && v!=null && (v<10 || v>55); }));
+      if (hotIdx.length){
+        var hotMean = mean(hotIdx.map(function(i){return idleHot[i];}));
+        add({tier:"A", severity:"warning", channel:"idleHot", title:T("暖機後のアイドルHotが範囲外","Idle hot is out of range once warm"),
+          component:T("アイドルステッパー・スロットル調整・バキューム系統","Idle stepper, throttle adjustment, vacuum system"),
+          readout:T("目安: 10〜55 ・ 実測平均: <strong>"+hotMean.toFixed(0)+"</strong>","Typical: 10-55 ・ Measured avg: <strong>"+hotMean.toFixed(0)+"</strong>"),
+          range:{min:0,max:80,normalMin:10,normalMax:55,value:hotMean,unit:""},
+          desc:T(hotIdx.length+"件、暖機後のアイドル中にアイドルHotがMemsFCRの基準(10〜55)を外れています。",
+                 "In "+hotIdx.length+" sample(s), idle hot sat outside MemsFCR's 10-55 range while warm and idling."),
+          checks:[T("スロットルワイヤーの遊び・スロットルの調整を確認する","Check throttle cable slack and throttle adjustment"),T("バキュームホース類の漏れを確認する","Check vacuum hoses for leaks"),T("ステッパーモーター・通路の汚れを確認する","Check the stepper motor and its air passage for dirt")],
+          series: idleHot, flagIdx: hotIdx, times:t, threshold:null});
+      }
+    }
+
+    /* --- Tier A: IAC stuck (MemsFCR isIACFaulty: at idle, idle speed offset > 50 while IAC position stays 0) --- */
+    var idleOffset = numCol(p,"idleSpeedOffset");
+    if (idleOffset && iac && idle){
+      var iacIdx = maskIndices(idleOffset.map(function(v,i){ return idle[i] && v!=null && v>50 && iac[i]===0; }));
+      if (iacIdx.length){
+        add({tier:"A", severity:"critical", channel:"idleBypassPos", title:T("アイドルステッパーが動いていない可能性","The idle stepper may not be moving"),
+          component:T("アイドルステッパーモーター・配線","Idle stepper motor, wiring"),
+          desc:T(iacIdx.length+"件、アイドル中に回転のズレ(アイドル回転オフセット)が50を超えているのに、IACポジションが0のままです(MemsFCRの判定と同じ条件)。",
+                 "In "+iacIdx.length+" sample(s) at idle, the idle speed offset exceeded 50 while the IAC position stayed at 0 (the same condition MemsFCR checks)."),
+          checks:[T("ステッパーモーターのコネクタ・配線を確認する","Check the stepper motor's connector and wiring"),T("部品テストでステッパーが動くか確認する","Use the actuator test to see whether the stepper moves")],
+          series: iac, flagIdx: iacIdx, times:t, threshold:null});
+      }
+    }
+
+    /* --- Tier B: IAC frozen at a mid value (2026-12 real-car logs).
+       Engine running, IAC position unchanged for 3 min or more. Normal logs: longest 52-78 s.
+       Logs where the stepper was frozen (12-08 to 12-10): longest 482-735 s. --- */
+    if (iac && running){
+      var FROZEN_SEC = 180, frozenIdx = [], longest = 0, longestVal = null, runStart = -1;
+      var closeRun = function(endIdx){
+        if (runStart < 0) return;
+        var dur = t[endIdx] - t[runStart];
+        if (dur >= FROZEN_SEC){ for (var q=runStart; q<=endIdx; q++) if (running[q]) frozenIdx.push(q); }
+        if (dur > longest){ longest = dur; longestVal = iac[runStart]; }
+      };
+      var lastIdx = -1;
+      for (var j=0; j<iac.length; j++){
+        if (!running[j] || iac[j]==null || t[j]==null) continue;
+        if (runStart>=0 && iac[j]===iac[runStart] && (t[j]-t[lastIdx])<=30){ lastIdx = j; continue; }
+        closeRun(lastIdx); runStart = j; lastIdx = j;
+      }
+      closeRun(lastIdx);
+      if (frozenIdx.length){
+        var mins = Math.round(longest/60);
+        add({tier:"B", severity:"warning", channel:"idleBypassPos", title:T("アイドルステッパーが途中の位置で止まっている可能性","The idle stepper may be frozen at one position"),
+          component:T("アイドルステッパーモーター・配線・ECUへ送った命令","Idle stepper motor, wiring, commands sent to the ECU"),
+          readout:T("目安: 同じ値が続くのは1〜2分まで ・ 実測(最長): <strong>約"+mins+"分("+longestVal+"のまま)</strong>","Typical: the same value lasts 1-2 min at most ・ Measured (longest): <strong>about "+mins+" min (stuck at "+longestVal+")</strong>"),
+          desc:T("エンジンが回っている間に、IACポジションが約"+mins+"分間 "+longestVal+" のまま変わっていません。正常な時は、同じ値が続くのは長くても1分ほどです。ステッパーが止まると、ギアを入れた時や電気を使った時にアイドルが下がることがあります。",
+                 "While the engine was running, the IAC position stayed at "+longestVal+" for about "+mins+" min. Normally the same value lasts about a minute at most. A frozen stepper can make the idle drop when a gear is engaged or electrical load comes on."),
+          checks:[T("エンジンを止めてキーをOFFにし、かけ直してから、IACポジションが動くか見る","Switch off, turn the key off, restart, and see whether the IAC position moves"),T("診断アプリから点火補正などの命令を送った後なら、その命令を止めて比べる","If commands such as ignition adjustment were sent from a diagnostic app, stop them and compare"),T("ステッパーモーターのコネクタ・配線を確認する","Check the stepper motor's connector and wiring")],
+          series: iac, flagIdx: frozenIdx, times:t, threshold:null});
+      }
+    }
+
+    /* --- Tier A: thermostat (MemsFCR isThermostatFaulty) ---
+       From the first running sample, MemsFCR expects ~11 seconds per degree to reach 80°C.
+       Still under 78°C after that moment means the engine is warming too slowly. */
+    if (water && running){
+      var i0 = -1;
+      for (var k=0;k<water.length;k++){ if (running[k] && water[k]!=null && t[k]!=null){ i0=k; break; } }
+      if (i0>=0){
+        var warmAt = t[i0] + (80 - water[i0])*11;
+        var thIdx = maskIndices(water.map(function(v,i){ return running[i] && v!=null && t[i]!=null && t[i]>warmAt && v<78; }));
+        if (thIdx.length){
+          add({tier:"A", severity:"warning", channel:"waterTemp", title:T("水温がなかなか上がらない(サーモスタットの疑い)","Coolant is slow to warm up (possible thermostat fault)"),
+            component:T("サーモスタット(開きっぱなし)・水温センサー","Thermostat (stuck open), coolant sensor"),
+            desc:T("始動時の水温から計算すると("+water[i0].toFixed(0)+"°C、1°Cあたり約11秒)、もう78°Cを超えているはずの時刻を過ぎても下回っている区間が"+thIdx.length+"件あります(MemsFCRの判定と同じ計算)。",
+                   "Working from the starting coolant temp ("+water[i0].toFixed(0)+"°C, about 11 seconds per degree), it should already be past 78°C, yet it stayed below in "+thIdx.length+" sample(s) (the same calculation MemsFCR uses)."),
+            checks:[T("サーモスタットが開きっぱなしになっていないか確認する","Check whether the thermostat is stuck open"),T("冬場や渋滞の無い高速走行では温まりにくいこともあるので、走り方も合わせて見る","Warm-up can be slow in winter or steady fast driving, so consider how the car was driven")],
+            series: water, flagIdx: thIdx, times:t, threshold:78});
+        }
+      }
+    }
+
+    /* --- coolant stays above the fan switch-on temperature (own judgment on published numbers) ---
+       The stock fan switch (GVS104) turns the fan on at 96°C (Haynes lists 98°C on / 93°C off for the
+       Cooper auxiliary fan). With the fan running, coolant should come back down within a few minutes;
+       the 5-minute window is this tool's own choice. */
+    if (water && running){
+      var FAN_ON = 96, HOLD_SEC = 300;
+      var runStart = -1, longest = null;
+      for (var i=0;i<water.length;i++){
+        var hot = running[i] && water[i]!=null && water[i]>FAN_ON;
+        if (hot && runStart>=0 && !contiguous(i)) runStart = -1;
+        if (hot && runStart<0) runStart = i;
+        if (!hot) runStart = -1;
+        if (hot && runStart>=0 && t[i]!=null && t[runStart]!=null){
+          var len = t[i]-t[runStart];
+          if (len>=HOLD_SEC && (!longest || len>longest.len)) longest = {from:runStart, to:i, len:len};
+        }
+      }
+      if (longest){
+        var seg = []; for (var q=longest.from;q<=longest.to;q++) seg.push(q);
+        var segMax = Math.max.apply(null, seg.map(function(q){return water[q];}));
+        add({tier:"C", severity:"warning", channel:"waterTemp", title:T("水温がファンの作動温度を超えたまま下がらない","Coolant stays above the fan switch-on temperature"),
+          component:T("冷却系統(ファン・ファンスイッチ・ラジエーター・冷却水量)","Cooling system (fan, fan switch, radiator, coolant level)"),
+          readout:T("目安: 96°Cを超えたら数分で下がる ・ 実測: <strong>"+(longest.len/60).toFixed(1)+"分</strong>続き、最高"+segMax.toFixed(0)+"°C","Typical: back down within minutes of passing 96°C ・ Measured: <strong>"+(longest.len/60).toFixed(1)+" min</strong>, peak "+segMax.toFixed(0)+"°C"),
+          desc:T("ファンが回り始める96°C(純正ファンスイッチGVS104。整備書ではCooperの補助ファンが98°C)を超えたまま、"+(longest.len/60).toFixed(1)+"分続いています(最高"+segMax.toFixed(0)+"°C、"+p.cols.time[longest.from]+"から)。冷却水には圧力がかかっているので、すぐ沸騰する温度ではありませんが、ファンが回っても冷えきれていない可能性があります。「5分」はこのツールで決めた目安です。",
+                 "Coolant stayed above 96°C, where the fan switches on (stock GVS104 switch; Haynes lists 98°C for the Cooper auxiliary fan), for "+(longest.len/60).toFixed(1)+" min (peak "+segMax.toFixed(0)+"°C, from "+p.cols.time[longest.from]+"). The system is pressurised so this isn't boiling yet, but the fan may not be keeping up. The 5-minute window is this tool's own guide."),
+          checks:[T("その時ファンが回っていたか確認する(ヒューズ・リレー・ファンスイッチ)","Check whether the fan was actually running (fuse, relay, fan switch)"),T("冷却水の量・ラジエーターの詰まりを確認する","Check the coolant level and for a clogged radiator"),T("エアコン使用・渋滞など、熱がこもる条件だったか合わせて見る","Consider whether A/C use or slow traffic was trapping heat")],
+          series: water, flagIdx: seg, times:t, threshold:FAN_ON});
+      }
+    }
+
+    /* --- coolant near boiling: Haynes gives a 1.05 bar pressure cap (1974 on), which puts the
+       boiling point of plain water around 120°C; 115°C leaves a small margin. --- */
+    if (water && running){
+      var boilIdx = maskIndices(water.map(function(v,i){ return running[i] && v!=null && v>=115; }));
+      if (boilIdx.length){
+        var worstWater = Math.max.apply(null, boilIdx.map(function(i){return water[i];}));
+        add({tier:"B", severity:"critical", channel:"waterTemp", title:T("水温が115°C以上(沸騰に近い・オーバーヒート)","Coolant at 115°C or more (near boiling, overheating)"),
+          component:T("冷却系統(冷却水量・ファン・ラジエーター・サーモスタット)","Cooling system (coolant level, fan, radiator, thermostat)"),
+          readout:T("目安: 115°C未満 ・ 実測(最大): <strong>"+worstWater.toFixed(0)+"°C</strong>","Typical: under 115°C ・ Measured (max): <strong>"+worstWater.toFixed(0)+"°C</strong>"),
+          range:{min:60,max:130,normalMin:60,normalMax:115,value:worstWater,unit:"°C"},
+          desc:T(boilIdx.length+"件、水温が115°C以上になっています。整備書(Haynes)のラジエーターキャップ圧1.05barから計算すると、水の沸点は約120°Cです。それに近い温度です。",
+                 "Coolant reached 115°C or more in "+boilIdx.length+" sample(s). From the Haynes manual's 1.05 bar pressure cap, plain water boils at about 120°C, so this is close."),
+          checks:[T("すぐに安全な場所に止めてエンジンを冷ます(熱いうちにキャップを開けない)","Stop somewhere safe and let it cool (don't open the cap while hot)"),T("冷却水の量・漏れを確認する","Check coolant level and for leaks"),T("ファン・サーモスタットの作動を確認する","Check the fan and thermostat work")],
+          series: water, flagIdx: boilIdx, times:t, threshold:115});
+      }
+    }
+
+    /* --- spoofed "limp-home" default values --- */
+    if (water){
+      var wm = mean(water), ws = stddev(water);
+      if (wm!=null && wm>=58 && wm<=61 && ws!=null && ws<1.5 && water.length>=5){
+        add({tier:"B", severity:"critical", channel:"waterTemp", title:T("水温が59〜60°C付近で一切動いていない(センサー断線の疑い)","Coolant temp is stuck at ~59-60°C (possible sensor open circuit)"),
+          component:T("水温センサー(断線時のECU代替値と一致)","Coolant sensor (matches the ECU's open-circuit fallback value)"),
+          desc:T("ログ全体で水温がほぼ固定値("+wm.toFixed(1)+"°C、ばらつき±"+ws.toFixed(2)+")のままです。MemsFCRの診断ページによると、センサーが断線すると約60°Cの固定値が表示されます。一見「正常範囲内」に見えるため見逃しやすいパターンです。",
+                 "Coolant temp sits at a near-constant value ("+wm.toFixed(1)+"°C, ±"+ws.toFixed(2)+") across the whole log. This matches the range the ECU substitutes when the sensor circuit is open. It's an easy one to miss because it looks like it's \"in range.\""),
+          checks:[T("水温センサーのコネクタ・配線の断線を確認する","Check the coolant sensor's connector and wiring for a break"),T("センサー単体の抵抗値を測る(目安: 20°Cで概ね2.4-2.6kΩ、80°Cで概ね300Ω)","Measure the sensor's own resistance (roughly 2.4-2.6kΩ at 20°C, ~300Ω at 80°C)")],
+          series: water, flagIdx: maskIndices(water.map(function(){return true;})), times:t, threshold:null});
+      }
+    }
+    if (iat){
+      var im = mean(iat), is_ = stddev(iat);
+      if (im!=null && im>=34 && im<=36 && is_!=null && is_<1.5 && iat.length>=5){
+        add({tier:"C", severity:"warning", channel:"intakeAirTemp", title:T("吸気温が35°C付近で一切動いていない(センサー故障の疑い)","Intake air temp is stuck at ~35°C (possible sensor fault)"),
+          component:T("吸気温センサー(断線/未接続時のECU代替値と一致)","Intake temp sensor (matches the ECU's disconnected/fault fallback value)"),
+          desc:T("ログ全体で吸気温がほぼ固定値("+im.toFixed(1)+"°C)のままです。MemsFCRの診断ページでは、断線時は固定値が表示されるとされていますが、35°Cという数字には出典が見つかっていません。",
+                 "Intake air temp sits at a near-constant value ("+im.toFixed(1)+"°C) across the whole log. This matches the fallback value used when the sensor is disconnected/faulty."),
+          checks:[T("吸気温センサーのコネクタ・配線を確認する","Check the intake temp sensor's connector and wiring")],
+          series: iat, flagIdx: maskIndices(iat.map(function(){return true;})), times:t, threshold:null});
+      }
+    }
+
+    /* --- Tier A: O2 sensor (MemsFCR isLambdaFaulty / O2SystemFault) ---
+       MemsFCR skips these on the MEMS 1.3, but the author's 1.3 car runs closed loop with a lively
+       sensor, so they're applied whenever the log shows closed loop at all (cars without an O2
+       sensor never enter closed loop and are left alone). */
+    var hasO2 = closedLoop && closedLoop.some(function(b){return b;});
+    if (lambda && t && hasO2){
+      var t0 = t[0]!=null?t[0]:0;
+      var afterWarmupIdx = maskIndices(t.map(function(v,i){ return v!=null && (v-t0)>=90 && (!running || running[i]); }));
+      if (afterWarmupIdx.length>5){
+        var lwin = afterWarmupIdx.map(function(i){return lambda[i];});
+        var lsd = stddev(lwin), lm = mean(lwin);
+        if (lsd!=null && lsd<100){
+          add({tier:"A", severity:"critical", channel:"lambdaVoltage_mV",
+            title:T("O2センサー電圧が振動していない(固着の疑い)","O2 sensor voltage isn't oscillating (possibly stuck)"),
+            component:T("O2(ラムダ)センサー・ヒーターリレー・配線","O2 (lambda) sensor, heater relay, wiring"),
+            desc:T("始動90秒後以降、O2電圧の振れ幅(標準偏差)が"+lsd.toFixed(1)+"mVで、MemsFCRの基準(100mV)に届いていません。健全なら100〜900mV付近を1秒に1回以上のペースで往復します。平均値は"+(lm?lm.toFixed(0):"?")+"mV。※MemsFCRはMEMS 1.3ではこの判定をしませんが、このログではクローズドループ(O2センサーを使った制御)になっているため判定しています。",
+                   "From 90 seconds after start, the O2 voltage swing (standard deviation) is "+lsd.toFixed(1)+"mV, short of MemsFCR's 100mV mark. A healthy sensor swings roughly 100-900mV at least once a second. Average "+(lm?lm.toFixed(0):"?")+"mV. *MemsFCR skips this check on the MEMS 1.3, but this log shows closed loop (fuelling from the O2 sensor), so it's applied."),
+            checks:[T("燃料の供給側ホースを一時的につまみ、電圧が下がるか確認する(下がれば配管側、下がらなければセンサー側)","Briefly pinch the fuel supply hose and see if voltage drops (if it does, suspect the fuel side; if not, the sensor)"),T("燃料のリターン側ホースを一時的につまみ、電圧が上がるか確認する","Briefly pinch the fuel return hose and see if voltage rises"),T("センサーコネクタの接続・ヒーターリレーを確認する","Check the sensor connector and heater relay")],
+            series: lambda, flagIdx: afterWarmupIdx, times:t, threshold:null});
+        }
+      }
+      var lstat = boolCol(p,"lambdaStatus");
+      if (lstat){
+        var offIdx = maskIndices(lstat.map(function(b,i){ return !b && t[i]!=null && (t[i]-t0)>=90 && (!running || running[i]); }));
+        if (offIdx.length){
+          add({tier:"A", severity:"warning", channel:"lambdaStatus", title:T("O2センサーが無効になっている時間がある","The O2 sensor is reported disabled at times"),
+            component:T("O2(ラムダ)センサー・ヒーター・配線","O2 (lambda) sensor, heater, wiring"),
+            desc:T("始動90秒後以降に、ECUがO2センサーを「無効」としている区間が"+offIdx.length+"件あります(MemsFCRの判定と同じ項目)。",
+                   "From 90 seconds after start, the ECU reported the O2 sensor as disabled in "+offIdx.length+" sample(s) (the same item MemsFCR checks)."),
+            checks:[T("O2センサーのヒーター回路・リレーを確認する","Check the O2 sensor heater circuit and relay"),T("センサーのコネクタ・配線を確認する","Check the sensor connector and wiring")],
+            series: lstat.map(function(b){return b?1:0;}), flagIdx: offIdx, times:t, threshold:null});
+        }
+      }
+    }
+
+    /* --- Tier B: generic "rationality" check — a channel that never varies is itself suspicious,
+       regardless of whether the value looks in-range. This is a general OBD-II diagnostic concept
+       ("comprehensive component monitor" rationality/in-range-failure check), and the same idea
+       used above for water temp / intake air temp / lambda, generalized to channels that don't have
+       a specific known "spoofed default" value to match against. --- */
+    function checkFlatline(name, sdThreshold, unit, component, checks){
+      var col = numCol(p,name);
+      if (!col) return;
+      var idxs = running ? maskIndices(running) : col.map(function(_,i){return i;});
+      var vals = idxs.map(function(i){return col[i];}).filter(function(v){return v!=null;});
+      if (vals.length < 20) return;
+      var sd = stddev(vals);
+      if (sd!=null && sd < sdThreshold){
+        add({tier:"C", severity:"warning", channel:name,
+          title:colLabel(name)+T("の値がほとんど変化していない(固着・断線の可能性)"," barely changes (possibly stuck/open circuit)"),
+          component:component,
+          desc:T("走行中"+vals.length+"件を通じてこの項目がほぼ一定です(ばらつき±"+sd.toFixed(2)+unit+")。本来スロットル操作やエンジン負荷で変動するはずの項目なので、数値そのものが正常範囲内でも「動かない」こと自体が異常のサインになり得ます(範囲チェックとは別の「妥当性チェック」の考え方。「ほとんど変化していない」の基準はこのツール独自です)。",
+                 "This value stays nearly constant across "+vals.length+" running samples (±"+sd.toFixed(2)+unit+"). Since it should normally vary with throttle input or engine load, the fact that it doesn't move can itself be a red flag, even if the value looks in-range (a \"rationality check\", separate from a plain range check; the \"barely changes\" threshold is this tool's own)."),
+          checks:checks, series:col, flagIdx:[], times:t, threshold:null});
+      }
+    }
+    checkFlatline("throttleVoltage",0.15,"V",T("スロットルポテンショメーター・コネクタ・配線","Throttle potentiometer, connector, wiring"),
+      [T("アクセルを踏んだ状態でテスターの値が変化するか確認する","Check with a meter that the value changes when pressing the accelerator"),T("コネクタ・配線の接触を確認する","Check connector/wiring contact")]);
+    checkFlatline("manifoldPressure",2,"kPa",T("MAPセンサー・配線・負圧ホース","MAP sensor, wiring, vacuum hose"),
+      [T("負圧ホースの外れ・詰まりを確認する","Check the vacuum hose isn't disconnected or blocked"),T("センサーコネクタの接続を確認する","Check the sensor connector's connection")]);
+    checkFlatline("ignitionAdvance",1.5,"°",T("クランク角/カム角信号系統(トリガー同期)","Crank/cam position signal (trigger sync)"),
+      [T("クランク角センサーの配線・エアギャップを確認する","Check the crank position sensor's wiring and air gap"),T("他の所見(回転の乱れ等)と合わせて総合的に判断する","Weigh this together with other findings (e.g. RPM instability)")]);
+
+    /* --- Tier T: within-drive trend detection (experimental) --- */
+    function trendFinding(name, label, component, unit, thresholdDiff, interp){
+      var col = numCol(p,name);
+      if (!col) return;
+      var th = thirds(col);
+      if (!th.first.length || !th.last.length) return;
+      var fa = mean(th.first), la = mean(th.last);
+      if (fa==null || la==null) return;
+      var diff = la-fa;
+      if (Math.abs(diff) >= thresholdDiff){
+        add({tier:"T", severity:"trend", channel:name,
+          title: label+T(
+            "が走行中に"+(diff>0?"上昇":"低下")+"傾向("+fa.toFixed(1)+unit+" → "+la.toFixed(1)+unit+")",
+            " trending "+(diff>0?"up":"down")+" during the drive ("+fa.toFixed(1)+unit+" → "+la.toFixed(1)+unit+")"),
+          component: component,
+          desc: interp+T(" ※これはMemsFCR等の出典があるものではなく、今回新たに考案した実験的な検知です。1回のログだけで断定はできません。",
+                          " *This isn't based on MemsFCR or another cited source — it's an experimental check invented for this tool. One log alone isn't conclusive."),
+          checks:[T("次回以降のログでも同じ傾向が続くか確認する","Check whether the same trend continues in future logs"),T("傾向が続くようなら、該当する系統を優先的に点検する","If the trend continues, prioritize checking that system")],
+          series: col, flagIdx: [], times:t, threshold:null});
+      }
+    }
+    trendFinding("longTermFuelTrim",T("長期燃調トリム","Long-term fuel trim"),T("燃料系統(燃圧・インジェクター)・O2センサーのバイアス","Fuel system (pressure, injectors), O2 sensor bias"),"%",8,
+      T("走行の前半と後半で燃調トリムの平均が変化しています。まだはっきりした異常の目安(±25%)には達していませんが、ゆっくり進んでいる変化の可能性があります。",
+        "Average fuel trim differs between the first and second half of the drive. It hasn't reached the clear-fault level (±25%) yet, but this could be a slow-developing change."));
+    trendFinding("mainVoltage",T("バッテリー電圧","Battery voltage"),T("バッテリー・オルタネーター・アース線","Battery, alternator, earth/ground strap"),"V",0.3,
+      T("走行の前半と後半でバッテリー電圧の平均が下がっています。充電系統の劣化の初期兆候である可能性があります。","Average battery voltage is lower in the second half of the drive than the first. This could be an early sign of a weakening charging system."));
+
+    // lambda amplitude shrinking (separate from stuck-check: compares first-third vs last-third amplitude)
+    if (lambda){
+      var thl = thirds(lambda);
+      var sdF = stddev(thl.first), sdL = stddev(thl.last);
+      if (sdF!=null && sdL!=null && sdF>150 && sdL < sdF*0.5){
+        add({tier:"T", severity:"trend", channel:"lambdaVoltage_mV",
+          title:T("O2センサーの振動の振幅が走行後半で小さくなる傾向(前半±"+sdF.toFixed(0)+"mV → 後半±"+sdL.toFixed(0)+"mV)",
+                  "O2 sensor swing shrinks in the second half of the drive (first half ±"+sdF.toFixed(0)+"mV → second half ±"+sdL.toFixed(0)+"mV)"),
+          component:T("O2(ラムダ)センサー","O2 (lambda) sensor"),
+          desc:T("まだ完全な固着(Tier A基準)には達していませんが、振動が弱くなってきている可能性があります。センサー劣化の初期兆候として実験的に検知しています。",
+                 "Not fully stuck yet by the Tier A criteria, but the swing may be weakening. Flagged experimentally as a possible early sign of sensor degradation."),
+          checks:[T("次回以降のログでも同じ傾向が続くか確認する","Check whether the same trend continues in future logs"),T("完全に固着する前に交換を検討する","Consider replacement before it fully sticks")],
+          series: lambda, flagIdx: [], times:t, threshold:null});
+      }
+    }
+
+    return findings;
+  }
+
+  /* ---------- rendering ---------- */
+  function sevColorVar(sev){
+    return sev==="critical" ? "--sev-critical" : sev==="warning" ? "--sev-warning" : sev==="trend" ? "--tier-t" : "--sev-info";
+  }
+
+  function drawSpark(canvas, series, flagIdx, threshold, colorVar){
+    var ctx = canvas.getContext("2d");
+    var dpr = window.devicePixelRatio||1;
+    var w = canvas.clientWidth||150, h = canvas.clientHeight||56;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    ctx.scale(dpr,dpr);
+    ctx.clearRect(0,0,w,h);
+    if (!series){ return; }
+    var vals = series.filter(function(v){return v!=null && !isNaN(v);});
+    if (vals.length<2) return;
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (min===max){ min-=1; max+=1; }
+    var pad = 6, top=8, bottom=h-14;
+    var css = getComputedStyle(document.documentElement);
+    var lineColor = css.getPropertyValue(colorVar).trim() || css.getPropertyValue("--accent").trim();
+    var mutedColor = css.getPropertyValue("--text-muted").trim();
+
+    function x(i){ return pad + (i/(series.length-1))*(w-pad*2); }
+    function y(v){ return bottom - ((v-min)/(max-min))*(bottom-top); }
+
+    // flagged region shading
+    if (flagIdx && flagIdx.length){
+      ctx.fillStyle = lineColor; ctx.globalAlpha = 0.12;
+      flagIdx.forEach(function(i){
+        ctx.fillRect(x(i)-1, top, 2, bottom-top);
+      });
+      ctx.globalAlpha = 1;
+    }
+    // threshold line
+    if (threshold!=null && threshold>=min && threshold<=max){
+      ctx.strokeStyle = lineColor; ctx.globalAlpha=0.5; ctx.setLineDash([2,2]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(pad,y(threshold)); ctx.lineTo(w-pad,y(threshold)); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha=1;
+    }
+    // line
+    ctx.strokeStyle = lineColor; ctx.lineWidth=1.6; ctx.beginPath();
+    var started=false;
+    series.forEach(function(v,i){
+      if (v==null||isNaN(v)) return;
+      if (!started){ ctx.moveTo(x(i),y(v)); started=true; } else { ctx.lineTo(x(i),y(v)); }
+    });
+    ctx.stroke();
+    // min/max labels
+    ctx.fillStyle = mutedColor; ctx.font = "9px 'IBM Plex Mono', monospace";
+    ctx.fillText(max.toFixed(0), pad, top+2);
+    ctx.textBaseline = "bottom";
+    ctx.fillText(min.toFixed(0), pad, h-2);
+    ctx.textBaseline = "alphabetic";
+  }
+
+  function rangeBarHtml(r, sev){
+    var min=r.min, max=r.max, span=max-min;
+    function pct(v){ return Math.max(0,Math.min(100, ((v-min)/span)*100)); }
+    var np1 = pct(r.normalMin), np2 = pct(r.normalMax);
+    var vp = pct(r.value);
+    var markerCls = sev==="critical" ? "" : sev==="warning" ? "warn" : "ok";
+    return '<div class="rangebar">'+
+      '<div class="rb-track">'+
+        '<div class="rb-normal" style="left:'+np1+'%;width:'+Math.max(0,np2-np1)+'%"></div>'+
+        '<div class="rb-marker '+markerCls+'" style="left:calc('+vp+'% - 1.5px)"></div>'+
+      '</div>'+
+      '<div class="rb-labels"><span>'+min+r.unit+'</span><span>'+T("正常範囲","Normal range")+' '+r.normalMin+T("〜","-")+r.normalMax+r.unit+'</span><span>'+max+r.unit+'</span></div>'+
+    '</div>';
+  }
+
+  function findingCard(f){
+    var el = document.createElement("div");
+    el.className = "finding "+f.severity;
+    var checks = f.checks.map(function(c){return "<li>"+c+"</li>";}).join("");
+    var readoutHtml = f.readout ? '<div class="readout">'+f.readout+'</div>' : "";
+    var rangeHtml = f.range ? rangeBarHtml(f.range, f.severity) : "";
+    var term = f.channel ? GLOSSARY_BY_KEY[f.channel] : null;
+    var termHtml = term ? '<button type="button" class="term-toggle">？ '+(LANG==="ja"?term.title.ja:term.title.en)+'</button><div class="term-body" hidden>'+(LANG==="ja"?term.body.ja:term.body.en)+'</div>' : "";
+    el.innerHTML =
+      '<div class="finding-main">'+
+        '<div class="finding-top"><span class="finding-title">'+f.title+'</span>'+
+        '<span class="badge tier-'+f.tier+'">'+tierLabel(f.tier)+'</span></div>'+
+        '<div class="finding-component">'+T("疑わしい箇所: ","Suspect area: ")+f.component+'</div>'+
+        readoutHtml + rangeHtml +
+        '<div class="finding-desc">'+f.desc+'</div>'+
+        '<ul class="finding-checks">'+checks+'</ul>'+
+        termHtml +
+      '</div>'+
+      '<div class="finding-chart"><canvas></canvas><div class="cap mono">'+(f.channel?colLabel(f.channel):"")+'</div>'+
+        (f.series ? '<div class="zoom-hint">🔍 '+(IS_TOUCH ? T("タップで拡大","Tap to enlarge") : T("クリックで拡大","Click to enlarge"))+'</div>' : '')+'</div>';
+    var canvas = el.querySelector("canvas");
+    requestAnimationFrame(function(){
+      drawSpark(canvas, f.series, f.flagIdx, f.threshold, sevColorVar(f.severity));
+    });
+    var chartBox = el.querySelector(".finding-chart");
+    if (f.series && chartBox){
+      chartBox.classList.add("clickable");
+      chartBox.setAttribute("role","button");
+      chartBox.setAttribute("tabindex","0");
+      chartBox.setAttribute("aria-label", T("グラフを拡大して時間帯を確認","Enlarge the chart to inspect time ranges"));
+      chartBox.addEventListener("click", function(){ openChart(f); });
+      chartBox.addEventListener("keydown", function(ev){
+        if (ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); openChart(f); }
+      });
+    }
+    var toggleBtn = el.querySelector(".term-toggle");
+    if (toggleBtn){
+      toggleBtn.addEventListener("click", function(){
+        var body = el.querySelector(".term-body");
+        body.hidden = !body.hidden;
+      });
+    }
+    return el;
+  }
+
+  /* ---------- enlarged chart popup: full time series with the suspicious stretches highlighted ---------- */
+  var chartState = null, chartOpener = null;
+  function fmtHMS(sec){ return fmtTime(sec).slice(0,8); }
+  function timeLabel(f,i){
+    var s = f.times && f.times[i]!=null ? f.times[i] : null;
+    return s==null ? "#"+(i+1) : fmtHMS(s);
+  }
+  function runsOf(idx){
+    var runs = [];
+    idx.slice().sort(function(a,b){return a-b;}).forEach(function(i){
+      var last = runs[runs.length-1];
+      if (last && i-last.end<=3){ last.end=i; last.n++; } else runs.push({start:i,end:i,n:1});
+    });
+    return runs;
+  }
+  function fmtAxis(v,span){
+    return span<10 ? v.toFixed(2) : span<100 ? v.toFixed(1) : v.toFixed(0);
+  }
+  function openChart(f){
+    if (!f.series) return;
+    var flagSet = {};
+    (f.flagIdx||[]).forEach(function(i){ flagSet[i]=1; });
+    chartState = {f:f, hover:-1, flagSet:flagSet};
+    chartOpener = document.activeElement;
+    document.getElementById("chartTitle").textContent = f.title;
+    document.getElementById("chartSub").textContent = (f.channel?colLabel(f.channel):"");
+    document.getElementById("chartHint").textContent = T(
+      "グラフ上を動かす/タップすると、その時刻の値を確認できます。",
+      "Move over (or tap) the chart to read the value at that moment.");
+    var legend = '<span><i class="lg lg-line"></i>'+T("実測値","Measured value")+'</span>';
+    if (f.flagIdx && f.flagIdx.length) legend += '<span><i class="lg lg-band"></i>'+T("疑わしい区間","Suspicious stretch")+'</span>';
+    if (f.threshold!=null) legend += '<span><i class="lg lg-dash"></i>'+T("しきい値","Threshold")+' ('+f.threshold+')</span>';
+    document.getElementById("chartLegend").innerHTML = legend;
+    var listEl = document.getElementById("chartRuns");
+    if (f.flagIdx && f.flagIdx.length){
+      var runs = runsOf(f.flagIdx);
+      var shown = runs.slice(0,10);
+      var html = '<div class="runs-title">'+T("疑わしい時間帯","Suspicious time ranges")+' ('+runs.length+T("か所","")+')</div><ul>';
+      shown.forEach(function(r){
+        var vs = [];
+        for (var i=r.start;i<=r.end;i++){ if (flagSetHas(chartState,i) && f.series[i]!=null) vs.push(f.series[i]); }
+        var range = vs.length ? Math.min.apply(null,vs).toFixed(1)+(Math.min.apply(null,vs)===Math.max.apply(null,vs)?"":" 〜 "+Math.max.apply(null,vs).toFixed(1)) : "";
+        html += '<li><span class="mono">'+timeLabel(f,r.start)+(r.end>r.start?" 〜 "+timeLabel(f,r.end):"")+'</span> · '+r.n+T("件"," samples")+(range?' · <span class="mono">'+range+'</span>':'')+'</li>';
+      });
+      if (runs.length>shown.length) html += '<li>'+T("ほか","and ")+(runs.length-shown.length)+T("か所"," more")+'</li>';
+      listEl.innerHTML = html+'</ul>';
+    } else {
+      listEl.innerHTML = '<div class="runs-title">'+T("この所見は特定の時間帯ではなく、ログ全体の傾向から判定しています。","This finding comes from the overall pattern of the log rather than one specific time range.")+'</div>';
+    }
+    var m = document.getElementById("chartModal");
+    m.hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("chartClose").focus();
+    requestAnimationFrame(drawBigChart);
+  }
+  function flagSetHas(st,i){ return !!st.flagSet[i]; }
+  function closeChart(){
+    var m = document.getElementById("chartModal");
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    document.body.style.overflow = "";
+    chartState = null;
+    if (chartOpener && chartOpener.focus) chartOpener.focus();
+  }
+  var CH = {L:52, R:14, T:14, B:30};
+  function chartGeom(canvas, n){
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    return {w:w, h:h, x:function(i){ return CH.L + (n>1 ? i/(n-1) : 0.5)*(w-CH.L-CH.R); }};
+  }
+  function drawBigChart(){
+    if (!chartState) return;
+    var f = chartState.f, series = f.series, n = series.length;
+    var canvas = document.getElementById("bigChart");
+    var dpr = window.devicePixelRatio||1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    var css = getComputedStyle(document.documentElement);
+    var lineColor = css.getPropertyValue(sevColorVar(f.severity)).trim() || css.getPropertyValue("--accent").trim();
+    var muted = css.getPropertyValue("--text-muted").trim();
+    var gridC = css.getPropertyValue("--border").trim();
+    var textC = css.getPropertyValue("--text").trim();
+    var surf = css.getPropertyValue("--surface").trim();
+
+    var vals = series.filter(function(v){return v!=null && !isNaN(v);});
+    if (vals.length<2) return;
+    var min = Math.min.apply(null,vals), max = Math.max.apply(null,vals);
+    if (f.threshold!=null){ min = Math.min(min,f.threshold); max = Math.max(max,f.threshold); }
+    if (min===max){ min-=1; max+=1; }
+    var padY = (max-min)*0.06; min -= padY; max += padY;
+    var span = max-min;
+    var g = chartGeom(canvas, n);
+    function y(v){ return CH.T + (1-(v-min)/(max-min))*(h-CH.T-CH.B); }
+
+    ctx.font = "11px 'IBM Plex Mono', monospace";
+    ctx.textBaseline = "middle"; ctx.textAlign = "right";
+    for (var k=0;k<=4;k++){
+      var v = min + span*k/4, yy = y(v);
+      ctx.strokeStyle = gridC; ctx.lineWidth = 1; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.moveTo(CH.L,yy); ctx.lineTo(w-CH.R,yy); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = muted;
+      ctx.fillText(fmtAxis(v,span), CH.L-8, yy);
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    var ticks = Math.min(6,n);
+    for (var t=0;t<ticks;t++){
+      var idx = ticks>1 ? Math.round(t*(n-1)/(ticks-1)) : 0;
+      ctx.fillStyle = muted;
+      ctx.fillText(timeLabel(f,idx), g.x(idx), h-CH.B+8);
+    }
+
+    if (f.flagIdx && f.flagIdx.length){
+      ctx.fillStyle = lineColor; ctx.globalAlpha = 0.16;
+      runsOf(f.flagIdx).forEach(function(r){
+        var x0 = g.x(r.start), x1 = g.x(r.end);
+        var half = Math.max(1.5, (w-CH.L-CH.R)/Math.max(1,n-1)/2);
+        ctx.fillRect(x0-half, CH.T, (x1-x0)+half*2, h-CH.T-CH.B);
+      });
+      ctx.globalAlpha = 1;
+    }
+    if (f.threshold!=null){
+      ctx.strokeStyle = lineColor; ctx.globalAlpha = 0.7; ctx.setLineDash([6,4]); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(CH.L,y(f.threshold)); ctx.lineTo(w-CH.R,y(f.threshold)); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = lineColor; ctx.lineWidth = 1.6; ctx.lineJoin = "round";
+    ctx.beginPath();
+    var pen = false;
+    for (var i=0;i<n;i++){
+      var val = series[i];
+      if (val==null || isNaN(val)){ pen = false; continue; }
+      var gap = i>0 && f.times && f.times[i]!=null && f.times[i-1]!=null && (f.times[i]-f.times[i-1])>30;
+      if (!pen || gap){ ctx.moveTo(g.x(i), y(val)); pen = true; } else { ctx.lineTo(g.x(i), y(val)); }
+    }
+    ctx.stroke();
+
+    var hv = chartState.hover;
+    if (hv>=0 && series[hv]!=null){
+      var hx = g.x(hv), hy = y(series[hv]);
+      ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(hx,CH.T); ctx.lineTo(hx,h-CH.B); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = lineColor; ctx.strokeStyle = surf; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hx,hy,4.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      var line1 = timeLabel(f,hv);
+      var line2 = fmtAxis(series[hv],span) + (chartState.flagSet[hv] ? "  ⚠ "+T("疑わしい","suspicious") : "");
+      ctx.font = "12px 'IBM Plex Mono', monospace";
+      var tw = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width)+16;
+      var bx = hx+12; if (bx+tw>w-4) bx = hx-12-tw;
+      var by = Math.max(CH.T, Math.min(hy-24, h-CH.B-44));
+      ctx.fillStyle = surf; ctx.strokeStyle = gridC; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.rect(bx,by,tw,40); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = muted; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(line1,bx+8,by+5);
+      ctx.fillStyle = textC;
+      ctx.fillText(line2,bx+8,by+22);
+    }
+  }
+  function chartPointer(ev){
+    if (!chartState) return;
+    var canvas = document.getElementById("bigChart");
+    var rect = canvas.getBoundingClientRect();
+    var n = chartState.f.series.length;
+    var frac = (ev.clientX-rect.left-CH.L)/(rect.width-CH.L-CH.R);
+    var idx = Math.round(Math.max(0,Math.min(1,frac))*(n-1));
+    if (idx!==chartState.hover){ chartState.hover = idx; drawBigChart(); }
+  }
+
+  function renderGlossary(){
+    var dl = document.getElementById("glossaryList");
+    dl.innerHTML = GLOSSARY.map(function(g){
+      return "<dt>"+(LANG==="ja"?g.title.ja:g.title.en)+"</dt><dd>"+(LANG==="ja"?g.body.ja:g.body.en)+"</dd>";
+    }).join("");
+  }
+
+  function render(p, findings){
+    lastParsed = p; lastFindings = findings;
+    var groups = {critical:[], warning:[], trend:[], info:[]};
+    findings.forEach(function(f){ (groups[f.severity]||groups.info).push(f); });
+
+    var statsEl = document.getElementById("stats");
+    statsEl.innerHTML =
+      statCard("critical",T("明確な異常","Clear issues"),groups.critical.length)+
+      statCard("warning",T("要注意","Caution"),groups.warning.length)+
+      statCard("trend",T("悪化傾向(実験的)","Worsening trend (experimental)"),groups.trend.length)+
+      statCard("info",T("参考情報","Reference"),groups.info.length);
+
+    fillGroup("findingsCritical","cntCritical",groups.critical,T("明確な異常は見つかりませんでした。","No clear issues found."));
+    fillGroup("findingsWarning","cntWarning",groups.warning,T("要注意の所見はありませんでした。","No caution-level findings."));
+    fillGroup("findingsTrend","cntTrend",groups.trend,T("悪化傾向は検知されませんでした。","No worsening trend detected."));
+    fillGroup("findingsInfo","cntInfo",groups.info,T("参考情報はありません。","No reference items."));
+
+    // raw channel table
+    var rows = "<tr><th>"+T("列名","Column")+"</th><th>"+T("表示名","Label")+"</th><th>"+T("件数","Count")+"</th><th>"+T("最小","Min")+"</th><th>"+T("最大","Max")+"</th><th>"+T("平均","Avg")+"</th><th>"+T("状態","Status")+"</th></tr>";
+    p.header.forEach(function(name){
+      if (name==="time") return;
+      var vals = p.cols[name];
+      var nums = vals.map(function(v){var f=parseFloat(v); return isNaN(f)?null:f;}).filter(function(v){return v!=null;});
+      var isBool = BOOL_COLS[name];
+      var label = colLabel(name);
+      var unused = UNUSED_COLS[name];
+      var cls = unused ? "unused" : "";
+      var lo = "-", hi = "-";
+      var avg = "-";
+      if (!isBool && nums.length){
+        lo = Math.min.apply(null,nums).toFixed(1);
+        hi = Math.max.apply(null,nums).toFixed(1);
+        avg = (nums.reduce(function(a,b){return a+b;},0)/nums.length).toFixed(1);
+      } else if (isBool) {
+        var trueCount = vals.filter(function(v){return v==="true";}).length;
+        avg = trueCount+" / "+vals.length+" "+T("件 true","true");
+      }
+      rows += "<tr class='"+cls+"'><td class='mono'>"+name+"</td><td>"+label+"</td><td class='num mono'>"+vals.length+"</td>"+
+        "<td class='num mono'>"+(isBool?"-":lo)+"</td>"+
+        "<td class='num mono'>"+(isBool?"-":hi)+"</td>"+
+        "<td class='num mono'>"+avg+"</td>"+
+        "<td>"+(unused?T("未使用(この個体では常に固定値)","Unused (reads a fixed value on this ECU)"):T("判定対象","Analyzed"))+"</td></tr>";
+    });
+    document.getElementById("chanTable").innerHTML = rows;
+    setupMap(p);
+  }
+
+  /* ---------- route map (Leaflet + OpenStreetMap), only when the log has positions ---------- */
+  var LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/";
+  var MAP_GAP_SEC = 10;      // no position for longer than this = do not join the line across it
+  var MAP_STEPS = 16;        // number of colours along the line
+  var MAP_POPUP = ["gpsSpeed","engineSpeed","waterTemp","throttleAngle","manifoldPressure","mainVoltage"];
+  var MAP_FAULTS = ["coolantTempSensorFault","intakeAirTempSensorFault","fuelPumpCircuitFault","throttlePotCircuitFault"];
+  var RM = {pts:[], map:null, layer:null, popup:null, open:false, color:null, p:null, fit:false};
+
+  function setupMap(p){
+    var lat = numCol(p,"gpsLat"), lon = numCol(p,"gpsLon"), times = timeSecCol(p);
+    RM.p = p; RM.times = times; RM.pts = []; RM.fit = true;
+    if (lat && lon) for (var i=0;i<p.n;i++){
+      if (lat[i]!=null && lon[i]!=null) RM.pts.push({i:i, ll:[lat[i],lon[i]]});
+    }
+    var has = RM.pts.length>1;
+    document.getElementById("mapSection").hidden = !has;
+    if (!has) return;
+    var chans = acChannels(p);
+    if (chans.indexOf(RM.color)<0) RM.color = chans.indexOf("gpsSpeed")>=0 ? "gpsSpeed" : chans[0];
+    var sel = document.getElementById("mapColor");
+    sel.innerHTML = "";
+    chans.forEach(function(c){
+      var o = document.createElement("option");
+      o.value = c; o.textContent = colLabel(c); o.selected = c===RM.color;
+      sel.appendChild(o);
+    });
+    if (RM.open) drawRoute();
+  }
+  function loadLeaflet(done, fail){
+    if (window.L) return done();
+    var css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = LEAFLET+"leaflet.css"; css.crossOrigin = "";
+    css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+    document.head.appendChild(css);
+    var js = document.createElement("script");
+    js.src = LEAFLET+"leaflet.js"; js.crossOrigin = "";
+    js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+    js.onload = done; js.onerror = fail;
+    document.head.appendChild(js);
+  }
+  function openMap(){
+    var btn = document.getElementById("btnMap");
+    btn.disabled = true;
+    loadLeaflet(function(){
+      RM.open = true;
+      btn.hidden = true;
+      document.getElementById("mapBox").hidden = false;
+      if (!RM.map){
+        RM.map = L.map("routeMap", {preferCanvas:true});
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19,
+          attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(RM.map);
+        RM.layer = L.layerGroup().addTo(RM.map);
+        RM.map.on("click", mapPick);
+      }
+      drawRoute();
+    }, function(){
+      btn.disabled = false;
+      alert(T("地図を読み込めませんでした。通信状態を確認してください。","Couldn't load the map. Please check your connection."));
+    });
+  }
+  function drawRoute(){
+    var vals = numCol(RM.p, RM.color), lo = Infinity, hi = -Infinity;
+    RM.pts.forEach(function(q){ var v = vals[q.i]; if (v!=null){ if (v<lo) lo=v; if (v>hi) hi=v; } });
+    document.getElementById("mapMin").textContent = lo===Infinity ? "--" : acFmt(lo);
+    document.getElementById("mapMax").textContent = lo===Infinity ? "--" : acFmt(hi);
+    var groups = [];
+    for (var g=0; g<=MAP_STEPS; g++) groups.push([]);   // the last group = no value
+    var prev = null, seenAt = null;
+    RM.pts.forEach(function(q){
+      var t = RM.times ? RM.times[q.i] : null;
+      if (prev){
+        var gap = t!=null && seenAt!=null && Math.abs(t-seenAt)>MAP_GAP_SEC;
+        if (!gap && prev.ll[0]===q.ll[0] && prev.ll[1]===q.ll[1]){ seenAt = t; return; }
+        if (!gap){
+          var v = vals[q.i];
+          var k = v==null ? MAP_STEPS : hi>lo ? Math.min(MAP_STEPS-1, Math.floor((v-lo)/(hi-lo)*MAP_STEPS)) : 0;
+          groups[k].push([prev.ll, q.ll]);
+        }
+      }
+      prev = q; seenAt = t;
+    });
+    RM.layer.clearLayers();
+    RM.map.closePopup();
+    if (RM.fit){ RM.map.invalidateSize(); RM.map.fitBounds(RM.pts.map(function(q){ return q.ll; }), {padding:[24,24], maxZoom:17}); RM.fit = false; }
+    groups.forEach(function(lines,k){
+      if (!lines.length) return;
+      // same stops as the .map-bar gradient: blue -> green -> red
+      var f = k/(MAP_STEPS-1);
+      var hue = 220-220*f;
+      L.polyline(lines, {color: k===MAP_STEPS ? "#888" : "hsl("+hue+",85%,45%)", weight:5, interactive:false}).addTo(RM.layer);
+    });
+  }
+  function mapPick(ev){
+    var best = null, bestD = 30*30;   // only within 30px of the line
+    RM.pts.forEach(function(q){
+      var a = RM.map.latLngToContainerPoint(q.ll);
+      var dx = a.x-ev.containerPoint.x, dy = a.y-ev.containerPoint.y, d = dx*dx+dy*dy;
+      if (d<bestD){ bestD = d; best = q; }
+    });
+    if (!best) return;
+    var p = RM.p, i = best.i, t = RM.times && RM.times[i];
+    var html = "<strong>"+(t==null ? "#"+(i+1) : fmtHMS(t))+"</strong>";
+    [RM.color].concat(MAP_POPUP.filter(function(c){ return c!==RM.color; })).forEach(function(c){
+      if (p.cols[c]) html += "<br>"+colLabel(c)+": <strong>"+acFmt(numCol(p,c)[i])+"</strong>";
+    });
+    MAP_FAULTS.forEach(function(c){ if (p.cols[c] && boolCol(p,c)[i]) html += "<br><strong style='color:#a6402c'>"+colLabel(c)+"</strong>"; });
+    L.popup({maxWidth:280}).setLatLng(best.ll).setContent(html).openOn(RM.map);
+  }
+
+  function statCard(cls,label,n){
+    return "<div class='stat "+cls+"'><div class='n mono'>"+n+"</div><div class='l'>"+label+"</div></div>";
+  }
+  function fillGroup(elId,cntId,list,emptyText){
+    document.getElementById(cntId).textContent = list.length ? "("+list.length+T("件","")+")" : "";
+    var el = document.getElementById(elId);
+    el.innerHTML = "";
+    if (!list.length){
+      var d = document.createElement("div"); d.className="empty-ok"; d.textContent = "✓ "+emptyText;
+      el.appendChild(d); return;
+    }
+    list.forEach(function(f){ el.appendChild(findingCard(f)); });
+  }
+
+  /* ---------- all-channel viewer: every numeric channel over the whole log, sharing one
+     zoomable/pannable time window, so normal behaviour (warm-up curves etc.) can be explored too ---------- */
+  var AC = null;
+  var AC_DEFAULT = ["engineSpeed","waterTemp","intakeAirTemp","manifoldPressure","throttleVoltage","mainVoltage","idleBypassPos","lambdaVoltage_mV"];
+  var AC_GAP_SEC = 30;       // a pause longer than this is drawn as a break (dotted line), like the popup chart
+  var AC_MIN_SPAN = 8;       // never zoom in further than this many samples across the screen
+  var ACG = {L:52, R:12, T:8, B:20};
+
+  function acChannels(p){
+    return p.header.filter(function(h){
+      // dtc bytes are codes written as hex ("0xFF"), not quantities -- parseFloat would chart them as 0
+      if (h==="time" || h==="gpsLat" || h==="gpsLon" || BOOL_COLS[h] || UNUSED_COLS[h] || /^dtc\d$/.test(h)) return false;
+      var c = numCol(p,h);
+      return c && c.some(function(v){ return v!=null; });
+    });
+  }
+  function acLoadSel(chans){
+    var saved = null;
+    try{ saved = JSON.parse(localStorage.getItem("memsAllChartsSel")||"null"); }catch(e){}
+    var sel = (Array.isArray(saved) ? saved : AC_DEFAULT).filter(function(c){ return chans.indexOf(c)>=0; });
+    return sel.length ? sel : chans.slice(0,6);
+  }
+  function acSaveSel(){ try{ localStorage.setItem("memsAllChartsSel", JSON.stringify(AC.sel)); }catch(e){} }
+
+  function openAllCharts(){
+    if (!lastParsed) return;
+    var p = lastParsed;
+    var chans = acChannels(p);
+    if (!chans.length || p.n<2) return;
+    var times = timeSecCol(p);
+    var data = {};
+    chans.forEach(function(c){ data[c] = numCol(p,c); });
+    var breakSet = {}, breaks = [];
+    if (times){
+      for (var i=1;i<p.n;i++){
+        if (times[i]!=null && times[i-1]!=null && Math.abs(times[i]-times[i-1])>AC_GAP_SEC){ breakSet[i]=1; breaks.push(i); }
+      }
+    }
+    // shade the stretches the analyzer flagged, per channel (only when the finding's series lines up with the log)
+    var flags = {};
+    (lastFindings||[]).forEach(function(f){
+      if (f.channel && f.flagIdx && f.flagIdx.length && f.series && f.series.length===p.n){
+        (flags[f.channel] = flags[f.channel]||[]).push({runs:runsOf(f.flagIdx), sev:f.severity});
+      }
+    });
+    AC = {n:p.n, times:times, chans:chans, data:data, sel:acLoadSel(chans), a:0, b:p.n-1, hover:-1,
+          breaks:breaks, breakSet:breakSet, flags:flags, pointers:{}, drag:null, raf:0, rows:[], opener:document.activeElement};
+    document.getElementById("acTitle").textContent = T("全項目のグラフ","All channels");
+    document.getElementById("acFile").textContent = document.getElementById("fileName").textContent;
+    document.getElementById("acAll").textContent = T("全体","Fit all");
+    document.getElementById("acHint").textContent = T(
+      "PC: ドラッグした範囲を拡大 / ダブルクリックで全体 / Ctrl+ホイール(トラックパッドはピンチ)で拡大縮小 / Shift+ホイールで左右に移動。スマホ: 2本指で広げて拡大、1本指で左右になぞって移動、タップでその時刻の値。色の帯=診断で疑わしいと判定された区間、縦の点線=記録の途切れ(30秒以上)。",
+      "PC: drag across a chart to zoom into that range / double-click to fit all / Ctrl+wheel (or trackpad pinch) to zoom / Shift+wheel to scroll sideways. Phone: pinch to zoom, swipe sideways with one finger to move, tap to read values. Coloured bands = stretches the analyzer flagged; dotted vertical lines = breaks in recording (30s+).");
+    acBuildChips();
+    acBuildRows();
+    document.getElementById("acModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("acClose").focus();
+    requestAnimationFrame(acDraw);
+  }
+  function closeAllCharts(){
+    var m = document.getElementById("acModal");
+    if (!m || m.hidden) return;
+    m.hidden = true;
+    document.body.style.overflow = "";
+    var opener = AC && AC.opener;
+    AC = null;
+    if (opener && opener.focus) opener.focus();
+  }
+  function acBuildChips(){
+    var box = document.getElementById("acChips");
+    box.innerHTML = "";
+    document.getElementById("acPickTitle").textContent = T("グラフに出す項目を選ぶ","Choose which channels to chart")+" ("+AC.sel.length+"/"+AC.chans.length+T("項目)"," shown)");
+    AC.chans.forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ac-chip"+(AC.sel.indexOf(c)>=0?" on":"");
+      b.setAttribute("aria-pressed", AC.sel.indexOf(c)>=0 ? "true" : "false");
+      b.textContent = colLabel(c);
+      b.addEventListener("click", function(){
+        var k = AC.sel.indexOf(c);
+        if (k>=0){ if (AC.sel.length>1) AC.sel.splice(k,1); }
+        else AC.sel.push(c);
+        AC.sel = AC.chans.filter(function(x){ return AC.sel.indexOf(x)>=0; });
+        acSaveSel();
+        acBuildChips();
+        acBuildRows();
+        acDraw();
+      });
+      box.appendChild(b);
+    });
+  }
+  function acBuildRows(){
+    var box = document.getElementById("acRows");
+    box.innerHTML = "";
+    AC.rows = AC.sel.map(function(name){
+      var row = document.createElement("div");
+      row.className = "ac-row";
+      row.innerHTML = '<div class="ac-head"><span class="ac-label"></span><span class="ac-val mono"></span></div><canvas class="ac-canvas"></canvas>';
+      row.querySelector(".ac-label").textContent = colLabel(name);
+      var canvas = row.querySelector("canvas");
+      canvas.setAttribute("role","img");
+      canvas.setAttribute("aria-label", colLabel(name));
+      acAttach(canvas);
+      box.appendChild(row);
+      return {name:name, canvas:canvas, valEl:row.querySelector(".ac-val")};
+    });
+  }
+
+  function acSchedule(){
+    if (!AC || AC.raf) return;
+    AC.raf = requestAnimationFrame(function(){ if (!AC) return; AC.raf = 0; acDraw(); });
+  }
+  function acTime(i){ var s = AC.times && AC.times[i]; return s==null ? "#"+(i+1) : fmtHMS(s); }
+  function acFmt(v){ return v==null ? "--" : (Math.abs(v-Math.round(v))<1e-9 ? String(Math.round(v)) : v.toFixed(2)); }
+  function acDraw(){
+    if (!AC) return;
+    var css = getComputedStyle(document.documentElement);
+    AC.rows.forEach(function(r){ acDrawRow(r, css); });
+    var ia = Math.max(0,Math.round(AC.a)), ib = Math.min(AC.n-1,Math.round(AC.b));
+    var secs = AC.times && AC.times[ia]!=null && AC.times[ib]!=null ? AC.times[ib]-AC.times[ia] : null;
+    var dur = "";
+    if (secs!=null && secs>=0){
+      var mm = Math.floor(secs/60), ss = Math.round(secs%60);
+      dur = mm>0 ? mm+T("分","m ")+ss+T("秒","s") : ss+T("秒","s");
+      if (AC.breaks.some(function(b){ return b>ia && b<=ib; })) dur = T("途切れを含む","includes breaks");
+    }
+    document.getElementById("acRange").textContent = acTime(ia)+" 〜 "+acTime(ib)+" · "+(ib-ia+1)+T("件"," samples")+(dur?" · "+dur:"");
+    document.getElementById("acCursor").textContent = AC.hover>=0 ? T("カーソル ","Cursor ")+acTime(AC.hover) : "";
+  }
+  function acDrawRow(r, css){
+    var canvas = r.canvas, dpr = window.devicePixelRatio||1;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    var lineC = css.getPropertyValue("--accent").trim();
+    var muted = css.getPropertyValue("--text-muted").trim();
+    var gridC = css.getPropertyValue("--border").trim();
+    var surf = css.getPropertyValue("--surface").trim();
+    var s = AC.data[r.name], n = AC.n, a = AC.a, b = AC.b;
+    var i0 = Math.max(0,Math.floor(a)), i1 = Math.min(n-1,Math.ceil(b));
+    r.valEl.textContent = AC.hover>=0 ? acFmt(s[AC.hover]) : "";
+    var min = Infinity, max = -Infinity;
+    for (var i=i0;i<=i1;i++){ var v = s[i]; if (v!=null){ if (v<min) min=v; if (v>max) max=v; } }
+    if (min===Infinity) return;
+    if (min===max){ min -= 1; max += 1; }
+    var padY = (max-min)*0.08; min -= padY; max += padY;
+    var top = ACG.T, bottom = h-ACG.B, plotW = w-ACG.L-ACG.R;
+    function y(v){ return top+(1-(v-min)/(max-min))*(bottom-top); }
+    function x(i){ return ACG.L+(i-a)/(b-a)*plotW; }
+
+    ctx.font = "10.5px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (var k=0;k<=2;k++){
+      var gv = min+(max-min)*k/2, gy = y(gv);
+      ctx.strokeStyle = gridC; ctx.lineWidth = 1; ctx.globalAlpha = 0.7;
+      ctx.beginPath(); ctx.moveTo(ACG.L,gy); ctx.lineTo(w-ACG.R,gy); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = muted;
+      ctx.fillText(fmtAxis(gv,max-min), ACG.L-6, gy);
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    var ticks = Math.max(2, Math.min(6, Math.floor(plotW/95)));
+    for (var t=0;t<ticks;t++){
+      var ti = Math.min(n-1, Math.max(0, Math.round(a+t*(b-a)/(ticks-1))));
+      var tx = Math.min(Math.max(x(ti), ACG.L+26), w-ACG.R-26);
+      ctx.fillStyle = muted;
+      ctx.fillText(acTime(ti), tx, bottom+5);
+    }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ACG.L, 0, plotW, h); ctx.clip();
+    (AC.flags[r.name]||[]).forEach(function(fl){
+      ctx.fillStyle = css.getPropertyValue(sevColorVar(fl.sev)).trim() || lineC;
+      ctx.globalAlpha = 0.16;
+      fl.runs.forEach(function(run){
+        if (run.end < i0-1 || run.start > i1+1) return;
+        var x0 = x(run.start-0.5), x1 = x(run.end+0.5);
+        ctx.fillRect(x0, top, Math.max(2, x1-x0), bottom-top);
+      });
+      ctx.globalAlpha = 1;
+    });
+    ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    AC.breaks.forEach(function(bi){
+      if (bi < i0 || bi > i1+1) return;
+      var bx = x(bi-0.5);
+      ctx.beginPath(); ctx.moveTo(bx,top); ctx.lineTo(bx,bottom); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    if (AC.drag && AC.drag.mode==="select" && AC.drag.moved){
+      var sx0 = x(Math.min(AC.drag.startIdx,AC.drag.curIdx)), sx1 = x(Math.max(AC.drag.startIdx,AC.drag.curIdx));
+      ctx.fillStyle = lineC; ctx.globalAlpha = 0.12;
+      ctx.fillRect(sx0, top, sx1-sx0, bottom-top);
+      ctx.globalAlpha = 1;
+    }
+
+    // Long logs: when there are more samples than pixels, draw each pixel column's min-max
+    // so peaks and dips survive at any zoom; zoomed in, draw every sample.
+    ctx.strokeStyle = lineC; ctx.lineWidth = 1.5; ctx.lineJoin = "round";
+    ctx.beginPath();
+    var pen = false;
+    if (i1-i0+1 > plotW*1.5){
+      for (var px=0; px<plotW; px++){
+        var s0 = Math.max(0, Math.floor(a+(px/plotW)*(b-a)));
+        var s1 = Math.min(n-1, Math.floor(a+((px+1)/plotW)*(b-a)));
+        var lo = Infinity, hi = -Infinity, brk = false;
+        for (var j=s0;j<=s1;j++){
+          if (AC.breakSet[j]) brk = true;
+          var vj = s[j];
+          if (vj!=null){ if (vj<lo) lo=vj; if (vj>hi) hi=vj; }
+        }
+        if (lo===Infinity){ pen = false; continue; }
+        var cx = ACG.L+px+0.5;
+        if (!pen || brk) ctx.moveTo(cx, y(hi)); else ctx.lineTo(cx, y(hi));
+        ctx.lineTo(cx, y(lo));
+        pen = true;
+      }
+    } else {
+      for (var m=Math.max(0,i0-1); m<=Math.min(n-1,i1+1); m++){
+        var vm = s[m];
+        if (vm==null){ pen = false; continue; }
+        if (!pen || AC.breakSet[m]) ctx.moveTo(x(m), y(vm)); else ctx.lineTo(x(m), y(vm));
+        pen = true;
+      }
+    }
+    ctx.stroke();
+    if (i1-i0+1 <= plotW/8){
+      ctx.fillStyle = lineC;
+      for (var d=i0; d<=i1; d++){
+        if (s[d]==null) continue;
+        ctx.beginPath(); ctx.arc(x(d), y(s[d]), 2.2, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    var hv = AC.hover;
+    if (hv>=i0-1 && hv<=i1+1 && hv>=0){
+      var hx = x(hv);
+      ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(hx,top); ctx.lineTo(hx,bottom); ctx.stroke(); ctx.setLineDash([]);
+      if (s[hv]!=null){
+        ctx.fillStyle = lineC; ctx.strokeStyle = surf; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hx, y(s[hv]), 4, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function acClamp(){
+    var last = AC.n-1;
+    var minSpan = Math.min(last, AC_MIN_SPAN);
+    if (AC.b-AC.a < minSpan){ var c = (AC.a+AC.b)/2; AC.a = c-minSpan/2; AC.b = c+minSpan/2; }
+    if (AC.b-AC.a >= last){ AC.a = 0; AC.b = last; return; }
+    if (AC.a<0){ AC.b -= AC.a; AC.a = 0; }
+    if (AC.b>last){ AC.a -= AC.b-last; AC.b = last; }
+  }
+  function acZoom(factor, center){
+    if (center==null) center = (AC.a+AC.b)/2;
+    AC.a = center-(center-AC.a)*factor;
+    AC.b = center+(AC.b-center)*factor;
+    acClamp(); acSchedule();
+  }
+  function acPan(delta){ AC.a += delta; AC.b += delta; acClamp(); acSchedule(); }
+  function acPlotW(canvas){ return canvas.getBoundingClientRect().width-ACG.L-ACG.R; }
+  function acIdxAt(canvas, clientX){
+    var rect = canvas.getBoundingClientRect();
+    var f = Math.max(0, Math.min(1, (clientX-rect.left-ACG.L)/(rect.width-ACG.L-ACG.R)));
+    return AC.a+f*(AC.b-AC.a);
+  }
+  function acSetHover(canvas, clientX){
+    var idx = Math.max(0, Math.min(AC.n-1, Math.round(acIdxAt(canvas, clientX))));
+    if (idx!==AC.hover){ AC.hover = idx; acSchedule(); }
+  }
+  function acAttach(canvas){
+    canvas.addEventListener("wheel", function(ev){
+      if (!AC) return;
+      if (ev.ctrlKey){
+        ev.preventDefault();
+        acZoom(Math.exp(ev.deltaY*0.01), acIdxAt(canvas, ev.clientX));
+      } else if (ev.shiftKey || Math.abs(ev.deltaX)>Math.abs(ev.deltaY)){
+        ev.preventDefault();
+        var d = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX;
+        acPan(d/acPlotW(canvas)*(AC.b-AC.a));
+      }
+    }, {passive:false});
+    canvas.addEventListener("pointerdown", function(ev){
+      if (!AC) return;
+      try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+      AC.pointers[ev.pointerId] = {x:ev.clientX};
+      var ids = Object.keys(AC.pointers);
+      if (ev.pointerType==="mouse"){
+        if (ev.button!==0) return;
+        var si = acIdxAt(canvas, ev.clientX);
+        AC.drag = {mode:"select", startIdx:si, curIdx:si, startX:ev.clientX, moved:false};
+      } else if (ids.length===1){
+        AC.drag = {mode:"pan", lastX:ev.clientX, startX:ev.clientX, moved:false};
+        acSetHover(canvas, ev.clientX);
+      } else if (ids.length===2){
+        var p0 = AC.pointers[ids[0]].x, p1 = AC.pointers[ids[1]].x;
+        AC.drag = {mode:"pinch", dist:Math.max(10,Math.abs(p0-p1)), a:AC.a, b:AC.b, mid:acIdxAt(canvas,(p0+p1)/2)};
+      }
+    });
+    canvas.addEventListener("pointermove", function(ev){
+      if (!AC) return;
+      if (AC.pointers[ev.pointerId]) AC.pointers[ev.pointerId].x = ev.clientX;
+      var dr = AC.drag;
+      if (!dr){ if (ev.pointerType==="mouse") acSetHover(canvas, ev.clientX); return; }
+      if (dr.mode==="select"){
+        dr.curIdx = acIdxAt(canvas, ev.clientX);
+        if (Math.abs(ev.clientX-dr.startX)>6) dr.moved = true;
+        acSetHover(canvas, ev.clientX);
+        acSchedule();
+      } else if (dr.mode==="pan"){
+        if (Math.abs(ev.clientX-dr.startX)>6) dr.moved = true;
+        if (dr.moved){
+          acPan(-(ev.clientX-dr.lastX)/acPlotW(canvas)*(AC.b-AC.a));
+          acSetHover(canvas, ev.clientX);
+        }
+        dr.lastX = ev.clientX;
+      } else if (dr.mode==="pinch"){
+        var ids = Object.keys(AC.pointers);
+        if (ids.length<2) return;
+        var dist = Math.max(10, Math.abs(AC.pointers[ids[0]].x-AC.pointers[ids[1]].x));
+        var factor = dr.dist/dist;
+        AC.a = dr.mid-(dr.mid-dr.a)*factor;
+        AC.b = dr.mid+(dr.b-dr.mid)*factor;
+        acClamp(); acSchedule();
+      }
+    });
+    function end(ev){
+      if (!AC) return;
+      delete AC.pointers[ev.pointerId];
+      var dr = AC.drag;
+      if (dr && dr.mode==="select"){
+        if (dr.moved && Math.abs(dr.curIdx-dr.startIdx)>=1){
+          AC.a = Math.min(dr.startIdx, dr.curIdx);
+          AC.b = Math.max(dr.startIdx, dr.curIdx);
+          acClamp();
+        }
+        AC.drag = null;
+      } else if (dr && dr.mode==="pinch"){
+        var rest = Object.keys(AC.pointers);
+        AC.drag = rest.length===1 ? {mode:"pan", lastX:AC.pointers[rest[0]].x, startX:AC.pointers[rest[0]].x, moved:true} : null;
+      } else if (!Object.keys(AC.pointers).length){
+        AC.drag = null;
+      }
+      acSchedule();
+    }
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("pointerleave", function(ev){
+      if (AC && ev.pointerType==="mouse" && !AC.drag){ AC.hover = -1; acSchedule(); }
+    });
+    canvas.addEventListener("dblclick", function(){ if (AC){ AC.a = 0; AC.b = AC.n-1; acSchedule(); } });
+  }
+
+  /* ---------- wiring ---------- */
+  function run(text, label){
+    var p = parseCsv(text);
+    if (!p){ alert(T("CSVを読み込めませんでした。","Couldn't read that CSV file.")); return; }
+    var extra = (lastSource && lastSource.kind==="file") ? " — "+p.n+T("行を解析しました"," rows analyzed") : "";
+    document.getElementById("fileName").textContent = label+extra;
+    var findings = analyze(p);
+    render(p, findings);
+  }
+
+  function scenarioLabel(key){
+    var s = SCENARIOS.filter(function(x){return x.key===key;})[0];
+    return s ? (LANG==="ja"?s.label.ja:s.label.en) : key;
+  }
+  function runSample(csv, scenarioKeys){
+    var names = scenarioKeys.map(scenarioLabel);
+    var desc = names.length
+      ? T("今回仕込んだ異常: ","Injected this time: ")+names.join(" / ")
+      : T("今回は異常なし(正常なログ)のパターンです","This run has no injected issues (a clean log)");
+    run(csv, T("サンプルデータ(自動生成) — ","Sample data (auto-generated) — ")+desc);
+  }
+  function newSample(){
+    var g = generateSampleCsv();
+    lastSource = {kind:"sample", csv:g.csv, scenarioKeys:g.scenarioKeys};
+    runSample(g.csv, g.scenarioKeys);
+  }
+
+  document.getElementById("btnSample").addEventListener("click", newSample);
+  document.getElementById("fileInput").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    var input = e.target;
+    reader.onload = function(){
+      lastSource = {kind:"file", text:reader.result, name:file.name};
+      run(reader.result, file.name);
+      input.value = "";
+      var target = document.getElementById("statsSection");
+      if (target && target.scrollIntoView) target.scrollIntoView({behavior:"smooth", block:"start"});
+    };
+    reader.readAsText(file);
+  });
+  document.getElementById("chartClose").addEventListener("click", closeChart);
+  document.getElementById("chartModal").addEventListener("click", function(ev){
+    if (ev.target === ev.currentTarget) closeChart();
+  });
+  document.addEventListener("keydown", function(ev){ if (ev.key==="Escape"){ closeChart(); closeAllCharts(); } });
+  window.addEventListener("resize", function(){ if (chartState) drawBigChart(); if (AC) acSchedule(); });
+  document.getElementById("btnAllCharts").addEventListener("click", openAllCharts);
+  document.getElementById("btnMap").addEventListener("click", openMap);
+  document.getElementById("mapColor").addEventListener("change", function(ev){ RM.color = ev.target.value; drawRoute(); });
+  document.getElementById("acClose").addEventListener("click", closeAllCharts);
+  document.getElementById("acModal").addEventListener("click", function(ev){
+    if (ev.target === ev.currentTarget) closeAllCharts();
+  });
+  document.getElementById("acAll").addEventListener("click", function(){ if (AC){ AC.a = 0; AC.b = AC.n-1; acSchedule(); } });
+  document.getElementById("acIn").addEventListener("click", function(){ if (AC) acZoom(0.5, AC.hover>=0 ? AC.hover : null); });
+  document.getElementById("acOut").addEventListener("click", function(){ if (AC) acZoom(2, null); });
+  document.getElementById("acLeft").addEventListener("click", function(){ if (AC) acPan(-(AC.b-AC.a)*0.5); });
+  document.getElementById("acRight").addEventListener("click", function(){ if (AC) acPan((AC.b-AC.a)*0.5); });
+  var bigCanvas = document.getElementById("bigChart");
+  bigCanvas.addEventListener("pointermove", chartPointer);
+  bigCanvas.addEventListener("pointerdown", chartPointer);
+  bigCanvas.addEventListener("pointerleave", function(){ if (chartState){ chartState.hover = -1; drawBigChart(); } });
+  document.getElementById("langToggle").addEventListener("click", function(){
+    setLang(LANG==="ja" ? "en" : "ja");
+  });
+
+  // スマホでは用語解説を閉じておく(開いたままだと結果がずっと下になる)。PCは今までどおり開いた状態
+  if (window.matchMedia && matchMedia("(max-width:600px)").matches){
+    document.getElementById("glossaryPanel").removeAttribute("open");
+  }
+
+  // initial state at rest: sample data already analyzed
+  document.documentElement.lang = LANG;
+  applyStaticI18n();
+  renderGlossary();
+
+  // アプリの「解析する」から開いた時: URLの # の後ろにログ(圧縮+base64url)が入っている。
+  // # より後ろはサーバーに送られないので、ログは端末の外に出ない。
+  // 形式: #log=<raw deflate を base64url>&name=<ファイル名(URLエンコード)>
+  function loadFromHash(){
+    var h = location.hash.replace(/^#/, "");
+    if (h.indexOf("log=") < 0) return false;
+    var params = {};
+    h.split("&").forEach(function(kv){ var i = kv.indexOf("="); if (i > 0) params[kv.slice(0,i)] = kv.slice(i+1); });
+    var name = params.name ? decodeURIComponent(params.name) : "log.csv";
+    try {
+      var b64 = params.log.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      new Response(stream).text().then(function(text){
+        lastSource = {kind:"file", text:text, name:name};
+        run(text, name);
+        // 再読み込みやURLの共有でログが残らないよう、# を消しておく
+        history.replaceState(null, "", location.pathname + location.search);
+        var target = document.getElementById("statsSection");
+        if (target && target.scrollIntoView) target.scrollIntoView({behavior:"smooth", block:"start"});
+      }).catch(function(){
+        newSample();
+        alert(T("アプリから渡されたログを読めませんでした。「ログファイルを選ぶ」から開いてください。",
+                "Could not read the log passed from the app. Please open it with the file button."));
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  if (!loadFromHash()) newSample();
+})();
+</script>
