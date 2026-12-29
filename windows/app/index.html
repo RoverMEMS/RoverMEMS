@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c1a17">
 <title>ローバーミニ MEMS診断</title>
-<link rel="stylesheet" href="style.css?v=win11">
+<link rel="stylesheet" href="style.css?v=win12">
 </head>
 <body>
 
@@ -15,7 +15,6 @@
   <div class="title badge" id="barTitle"></div>
   <nav class="tabs" id="tabs">
     <button data-tab="connect" data-i18n="tabConnect"></button>
-    <button data-tab="simple" data-i18n="modeSimple"></button>
     <button data-tab="detail" data-i18n="modeDetail"></button>
     <button data-tab="charts" data-i18n="modeCharts"></button>
     <button data-tab="analog" data-i18n="modeAnalog"></button>
@@ -33,11 +32,16 @@
   <section class="view connect" id="viewConnect">
     <p class="lead" data-i18n="lead"></p>
     <p class="msg" id="connectMsg" hidden></p>
+    <div id="contactBox" hidden>
+      <a class="link-button" data-contact href="#" target="_blank" rel="noopener" data-i18n="contactButton"></a>
+      <p class="note" data-i18n="contactNote"></p>
+    </div>
     <div class="buttons">
       <button class="primary" id="btnReconnect" data-i18n="reconnect" hidden></button>
       <button class="primary" id="btnConnect"></button>
       <button class="primary" id="btnConnectUsb"></button>
       <button class="secondary" id="btnDemo" data-i18n="startDemo"></button>
+      <button class="secondary" id="btnOpenAbout" data-i18n="aboutTitle"></button>
     </div>
     <p class="note" id="supportNote"></p>
     <p class="note" data-i18n="demoNote"></p>
@@ -52,7 +56,6 @@
     <p class="status-line" id="recordingLine" hidden></p>
     <p class="status-line" id="liveMsg" hidden></p>
     <p class="waiting" id="waiting" data-i18n="waiting"></p>
-    <div class="panel" id="panelSimple" hidden><div class="cards" id="cards"></div><div class="simple-lamps" id="simpleLamps"></div></div>
     <div class="panel" id="panelDetail" hidden>
       <div class="detail-grid">
         <div><table class="rows" id="detailRows"></table></div>
@@ -110,6 +113,13 @@
     <div id="actRows" class="act-grid"></div>
   </section>
 
+  <section class="view about" id="viewAbout" hidden>
+    <a class="link-button" href="https://www.youtube.com/playlist?list=PLGHA1nhvla5s" target="_blank" rel="noopener" data-i18n="aboutVideos"></a>
+    <a class="link-button" data-contact href="#" target="_blank" rel="noopener" data-i18n="contactButton"></a>
+    <a class="link-button" href="https://ko-fi.com/rovermems" target="_blank" rel="noopener" data-i18n="aboutSupport"></a>
+    <button class="primary wide" data-back data-i18n="back"></button>
+  </section>
+
   <section class="view logs" id="viewLogs" hidden>
     <p class="note" data-i18n="logsNote"></p>
     <p class="waiting" id="logsEmpty" data-i18n="logsEmpty" hidden></p>
@@ -151,6 +161,6 @@
   <button class="secondary wide" id="devCancel" data-i18n="cancel"></button>
 </dialog>
 
-<script src="app.js?v=win11"></script>
+<script src="app.js?v=win12"></script>
 </body>
 </html>

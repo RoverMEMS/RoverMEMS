@@ -53,6 +53,11 @@ const I18N = {
     chooseOther: '別のアダプターを選ぶ',
     reconnect: 'もう一度つなぐ',
     startDemo: 'デモモードで開始',
+    aboutTitle: 'このアプリについて',
+    aboutVideos: '使い方動画（YouTube）',
+    aboutSupport: '開発を応援する（Ko-fi）',
+    contactButton: 'つながらない時の連絡',
+    contactNote: 'フォームが開き、接続の記録が入ります。入っていない時は貼り付けてください（コピー済み）。',
     openLogs: '保存したログを見る',
     version: 'バージョン {0}（ベータ）',
     demoNote: 'デモモード: 実車やケーブルが無くても、サンプルデータでアプリの画面をお試しいただけます。',
@@ -65,7 +70,6 @@ const I18N = {
     pickUsbTitle: '接続するUSBケーブルを選んでください',
     pickSearching: '探しています…',
     pickNoUsb: 'USBケーブルが見つかりません。PCにつないで、ケーブルのドライバーが入っているか確認してください。',
-    modeSimple: 'シンプル',
     modeDetail: '詳細',
     modeCharts: 'グラフ',
     modeAnalog: 'アナログ',
@@ -142,6 +146,11 @@ const I18N = {
     chooseOther: 'Choose another adapter',
     reconnect: 'Reconnect',
     startDemo: 'Start Demo Mode',
+    aboutTitle: 'About This App',
+    aboutVideos: 'How-to Videos (YouTube)',
+    aboutSupport: 'Support Development (Ko-fi)',
+    contactButton: 'Contact Us About Connection Problems',
+    contactNote: 'Opens a form with the connection record filled in. If it is empty, just paste (already copied).',
     openLogs: 'View Saved Logs',
     version: 'Version {0} (beta)',
     demoNote: 'Demo Mode: Try the app\'s screens with sample data, even without a real car or cable.',
@@ -154,7 +163,6 @@ const I18N = {
     pickUsbTitle: 'Choose the USB cable to connect',
     pickSearching: 'Searching…',
     pickNoUsb: 'No USB cable found. Plug it into the PC and check that the cable\'s driver is installed.',
-    modeSimple: 'Simple',
     modeDetail: 'Detailed',
     modeCharts: 'Charts',
     modeAnalog: 'Analog',
@@ -229,81 +237,6 @@ function t(key, ...args) {
   return s;
 }
 function tx(pair) { return pair[lang] ?? pair.ja; }
-
-const METRICS = {
-  rpm: {
-    label: { ja: 'RPM', en: 'RPM' }, fmt: (d) => `${d.rpm}`,
-    desc: { ja: 'エンジンの回転数(1分間あたりの回転数)です。', en: 'Engine speed, in revolutions per minute.' },
-    range: { ja: '目安: アイドリング中は750〜1000rpm程度', en: 'Typical: around 750-1000 rpm at idle' },
-  },
-  map: {
-    label: { ja: 'MAP(kPa)', en: 'MAP(kPa)' }, fmt: (d) => `${d.map}`,
-    desc: {
-      ja: '吸気マニホールド内の圧力です。数値が低いほど負圧(スロットルが閉じている)、大気圧(約100kPa)に近いほどアクセル全開に近い状態です。',
-      en: 'Pressure inside the intake manifold. Lower means more vacuum (throttle closed); closer to atmospheric (about 100kPa) means closer to wide-open throttle.',
-    },
-    range: { ja: '目安: アイドリング中は25〜45kPa、全開付近で90kPa以上', en: 'Typical: 25-45kPa at idle, 90kPa+ near wide-open throttle' },
-  },
-  tps: {
-    label: { ja: 'TPS(V)', en: 'TPS(V)' }, fmt: (d) => d.tpsV.toFixed(2),
-    desc: { ja: 'スロットルポジションセンサー(アクセル開度)の電圧です。', en: 'Throttle position sensor voltage (accelerator opening).' },
-    range: { ja: '目安: アクセルを離した状態で0.3〜0.7V、全開でおよそ4.0V以上', en: 'Typical: 0.3-0.7V with foot off the pedal, about 4.0V+ at wide open' },
-  },
-  coolant: {
-    label: { ja: '水温(C)', en: 'Coolant(C)' }, fmt: (d) => `${d.coolant}`,
-    desc: { ja: 'エンジン冷却水の温度です。', en: 'Engine coolant temperature.' },
-    range: {
-      ja: '目安: 暖機完了後は80〜105°C。それを大きく超える場合はオーバーヒートの兆候です。',
-      en: 'Typical: 80-105°C once warmed up. Well above that is a sign of overheating.',
-    },
-  },
-  intake: {
-    label: { ja: '吸気温(C)', en: 'Intake(C)' }, fmt: (d) => `${d.intake}`,
-    desc: {
-      ja: 'エンジンに吸い込む空気の温度です。外気温+エンジン熱の影響を受けます。',
-      en: 'Temperature of the air drawn into the engine. Affected by outside air temperature plus engine heat.',
-    },
-    range: { ja: '目安: 外気温〜外気温+30°C程度', en: 'Typical: roughly outside air temp up to outside air temp + 30°C' },
-  },
-  battery: {
-    label: { ja: 'Bat(V)', en: 'Bat(V)' }, fmt: (d) => d.battery.toFixed(2),
-    desc: {
-      ja: 'バッテリー電圧です。エンジン停止中と始動中で目安が変わります。',
-      en: 'Battery voltage. The typical range differs between engine off and running.',
-    },
-    range: {
-      ja: '目安: エンジン停止中12.0〜12.8V、始動中(充電中)13.5〜14.8V',
-      en: 'Typical: 12.0-12.8V engine off, 13.5-14.8V running (charging)',
-    },
-  },
-  ignition: {
-    label: { ja: '点火進角', en: 'Ign. Advance' }, fmt: (d) => d.ignition.toFixed(1),
-    desc: {
-      ja: '点火タイミング(上死点より何度手前で点火するか)です。回転数や負荷で変動します。',
-      en: 'Ignition timing (how many degrees before top dead center it fires). Varies with rpm and load.',
-    },
-    range: { ja: '目安: アイドリング中は5〜15°程度', en: 'Typical: roughly 5-15° at idle' },
-  },
-  lambda: {
-    label: { ja: 'Lambda(mV)', en: 'Lambda(mV)' }, fmt: (d) => (d.lambdaMv == null ? '--' : `${d.lambdaMv}`),
-    desc: {
-      ja: 'O2(酸素)センサーの電圧です。クローズドループ制御中は0〜1000mVの間で細かく上下に振れるのが正常です。',
-      en: 'O2 (oxygen) sensor voltage. Fine, continuous swings between 0-1000mV are normal while in closed-loop control.',
-    },
-    range: { ja: '目安: 平均でおよそ450mV付近を振れながら変動', en: 'Typical: swinging around an average of roughly 450mV' },
-  },
-  fuelTrim: {
-    label: { ja: '燃料トリム(%)', en: 'Fuel Trim(%)' }, fmt: (d) => (d.ltft == null ? '--' : signed(d.ltft)),
-    desc: {
-      ja: 'ECUが基本の燃料噴射量をどれだけ補正しているかです。0%が「補正なし」の基準値で、プラスは燃料を足している(薄い)、マイナスは燃料を減らしている(濃い)方向です。',
-      en: 'How much the ECU is correcting the base fuel injection amount. 0% is the "no correction" baseline — positive means adding fuel (lean), negative means removing fuel (rich).',
-    },
-    range: {
-      ja: '目安: ±10%以内。±25%を超える場合は燃料系統やO2センサーの点検をおすすめします。',
-      en: 'Typical: within ±10%. Above ±25% suggests checking the fuel system or O2 sensor.',
-    },
-  },
-};
 
 const DIALS = {
   rpm: {
@@ -435,9 +368,12 @@ function withTimeout(promise, ms, message) {
 const t0 = performance.now();
 const logLines = [];
 let rawLogging = false;
+const contactLines = [];
 function log(msg) {
   const line = `${((performance.now() - t0) / 1000).toFixed(3).padStart(8, ' ')}  ${msg}`;
   logLines.push(line);
+  contactLines.push(line.trim());
+  if (contactLines.length > 300) contactLines.shift();
   if (logLines.length > 3000) logLines.splice(0, 1000);
   const el = $('log');
   if ($('diag').open) {
@@ -445,6 +381,28 @@ function log(msg) {
     if (el.textContent.length > 80000) el.textContent = logLines.slice(-500).join('\n') + '\n';
     el.scrollTop = el.scrollHeight;
   }
+}
+
+const CONTACT_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSe1ySVCckyfkSu2iNedxQOzoo6MeHNciLIBuoLQF-nmCm5rCQ/viewform';
+const CONTACT_MAX_URL = 7000;
+function contactHead() {
+  return `RoverMEMS Windows ${APP_VERSION} / ${new Date().toLocaleString('ja-JP')}\n${navigator.userAgent}`;
+}
+function contactUrl() {
+  const url = `${CONTACT_FORM}?usp=pp_url&entry.1822028078=${encodeURIComponent(contactHead())}`;
+  let room = CONTACT_MAX_URL - url.length;
+  const kept = [];
+  for (let i = contactLines.length - 1; i >= 0; i--) {
+    const enc = encodeURIComponent(`\n${contactLines[i]}`);
+    if (enc.length > room) break;
+    room -= enc.length;
+    kept.unshift(enc);
+  }
+  return url + kept.join('');
+}
+function openContactForm(e) {
+  e.currentTarget.href = contactUrl();
+  navigator.clipboard.writeText(`${contactHead()}\n${contactLines.join('\n')}`).catch(() => {});
 }
 
 let transportKind = 'ble';
@@ -749,6 +707,8 @@ async function pollLoop(my) {
   let rateCount = 0;
   let rateStart = performance.now();
   setState('connected');
+  leaveConnectScreen();
+  openLiveOnConnect = false;
   while (my === session) {
     while (commandQueue.length && my === session) {
       const { cmd, label, resolve } = commandQueue.shift();
@@ -813,10 +773,18 @@ async function reconnectLoop(my) {
   return false;
 }
 
+let openLiveOnConnect = false;
+function leaveConnectScreen() {
+  if (!openLiveOnConnect || screen !== 'connect') return;
+  mode = savedMode();
+  showScreen('live', false);
+}
+
 async function runBle() {
   const my = ++session;
   userStopped = false;
   if (state !== 'reconnecting') setState('connecting');
+  leaveConnectScreen();
   acquireWakeLock();
   if (!(await establish(my, CONNECT_ATTEMPTS))) {
     if (my === session) failConnection(['connectFailed']);
@@ -834,6 +802,7 @@ async function runBle() {
 }
 
 function failConnection(message) {
+  openLiveOnConnect = false;
   session++;
   failQueuedCommands();
   releaseWakeLock();
@@ -866,6 +835,7 @@ async function chooseDeviceAndConnect() {
   if (device !== picked) picked.addEventListener('gattserverdisconnected', onGattDisconnected);
   device = picked;
   log(`機器: ${device.name}`);
+  openLiveOnConnect = true;
   runBle();
 }
 
@@ -886,6 +856,7 @@ async function chooseUsbAndConnect() {
   serialPort = picked;
   const info = picked.getInfo ? picked.getInfo() : {};
   log(`USB機器: vendor=${info.usbVendorId} product=${info.usbProductId}`);
+  openLiveOnConnect = true;
   runBle();
 }
 
@@ -898,6 +869,7 @@ function reconnectNow() {
 }
 
 function stopAll() {
+  openLiveOnConnect = false;
   userStopped = true;
   session++;
   abortRead();
@@ -1137,9 +1109,9 @@ window.addEventListener('pagehide', () => { flushLog(); });
 let state = 'idle';
 let stateMessage = null;
 let screen = 'connect';
-let mode = 'simple';
-const MODES = ['simple', 'detail', 'charts', 'analog'];
-function savedMode() { const m = store('lastMode'); return MODES.includes(m) ? m : 'simple'; }
+let mode = 'detail';
+const MODES = ['detail', 'charts', 'analog'];
+function savedMode() { const m = store('lastMode'); return MODES.includes(m) ? m : 'detail'; }
 let faceSkin = store('faceSkin') === 'black' ? 'black' : 'cream';
 let movement = store('movement') === 'chrono' ? 'chrono' : 'smooth';
 let backStack = [];
@@ -1207,6 +1179,7 @@ function setState(next, message) {
 function updateStateTexts() {
   $('connectMsg').hidden = !stateMessage;
   $('connectMsg').textContent = stateMessage ? t(...stateMessage) : '';
+  $('contactBox').hidden = !(state === 'error' && stateMessage);
   $('btnReconnect').hidden = !(state === 'error' && hasTarget());
   $('btnConnect').textContent = t('connectBt');
   $('btnConnectUsb').textContent = t('connectUsb');
@@ -1218,7 +1191,7 @@ function showScreen(name, pushBack = true) {
   if (pushBack && screen !== name) backStack.push(screen);
   screen = name;
   const sections = {
-    connect: 'viewConnect', live: 'viewLive', actuator: 'viewActuator', logs: 'viewLogs', logchart: 'viewLogChart',
+    connect: 'viewConnect', live: 'viewLive', actuator: 'viewActuator', logs: 'viewLogs', logchart: 'viewLogChart', about: 'viewAbout',
   };
   const analog = name === 'live' && mode === 'analog';
   for (const [key, id] of Object.entries(sections)) $(id).hidden = key !== name || analog;
@@ -1258,7 +1231,7 @@ function updateBar() {
   $('barTitle').textContent = text;
   $('barTitle').title = tip || '';
   $('barTitle').className = `title badge ${cls}`;
-  const active = screen === 'live' ? mode : screen === 'logchart' ? 'logs' : screen;
+  const active = screen === 'live' ? mode : screen === 'logchart' ? 'logs' : screen === 'about' ? 'connect' : screen;
   for (const b of $('tabs').children) {
     b.classList.toggle('active', b.dataset.tab === active);
     b.disabled = !isLive() && !['connect', 'logs'].includes(b.dataset.tab);
@@ -1270,7 +1243,7 @@ function updateBar() {
 }
 
 function openTab(tab) {
-  if (['simple', 'detail', 'charts', 'analog'].includes(tab)) {
+  if (MODES.includes(tab)) {
     if (!isLive()) return;
     setMode(tab);
   } else if (tab === 'actuator') {
@@ -1642,7 +1615,6 @@ function render() {
 
   $('waiting').hidden = !!d;
   $('banner').hidden = !d;
-  $('panelSimple').hidden = !d || mode !== 'simple';
   $('panelDetail').hidden = !d || mode !== 'detail';
   $('panelCharts').hidden = !d || mode !== 'charts';
   if (!d) return;
@@ -1650,10 +1622,7 @@ function render() {
   $('banner').textContent = bad ? t('faultBannerNg') : t('faultBannerOk');
   $('banner').className = 'banner' + (bad ? ' ng' : '');
 
-  if (mode === 'simple') {
-    for (const el of $('cards').querySelectorAll('.v')) el.textContent = METRICS[el.dataset.metric].fmt(d);
-    for (const lamp of $('simpleLamps').children) lamp.classList.toggle('on', d.faults[lamp.dataset.fault]);
-  } else if (mode === 'detail') {
+  if (mode === 'detail') {
     fillTable($('detailRows'), detailRows(d));
     fillTable($('faultRows'), FAULTS.map((f) => [tx(f.label), faultCell(d.faults[f.key])]));
   } else if (mode === 'charts') {
@@ -1826,23 +1795,6 @@ async function openLogChart(meta, pushBack = true) {
 function tickClock() { $('clock').textContent = formatClock(new Date()); }
 
 function buildDynamicParts() {
-  $('cards').innerHTML = '';
-  for (const [key, m] of Object.entries(METRICS)) {
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `<div class="head"><span></span><button class="info">？</button></div><div class="v" data-metric="${key}">--</div>`;
-    card.querySelector('.head span').textContent = tx(m.label);
-    card.querySelector('.info').addEventListener('click', () => showHelp(tx(m.label), tx(m.desc), tx(m.range)));
-    $('cards').appendChild(card);
-  }
-  $('simpleLamps').innerHTML = '';
-  for (const f of FAULTS) {
-    const lamp = document.createElement('span');
-    lamp.className = 'slamp';
-    lamp.dataset.fault = f.key;
-    lamp.textContent = `${f.icon}${tx(f.lamp)}`;
-    $('simpleLamps').appendChild(lamp);
-  }
   $('liveCharts').innerHTML = '';
   liveChartCanvases = LIVE_CHARTS.map((c) => {
     const { card, canvas } = makeChartCard(tx(c.label), false);
@@ -1929,6 +1881,8 @@ function wireUi() {
   $('btnConnectUsb').addEventListener('click', chooseUsbAndConnect);
   $('btnReconnect').addEventListener('click', () => { if (hasTarget()) runBle(); });
   $('btnDemo').addEventListener('click', startDemo);
+  $('btnOpenAbout').addEventListener('click', () => showScreen('about'));
+  for (const a of document.querySelectorAll('[data-contact]')) a.addEventListener('click', openContactForm);
   $('btnStop').addEventListener('click', () => { log('切断ボタン'); stopAll(); });
   $('btnLang').addEventListener('click', toggleLanguage);
   $('btnNight').addEventListener('click', toggleNight);
@@ -1983,7 +1937,7 @@ function wireUi() {
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') { $('diag').hidden = !$('diag').hidden; e.preventDefault(); }
   });
-  $('btnClearLog').addEventListener('click', () => { logLines.length = 0; $('log').textContent = ''; });
+  $('btnClearLog').addEventListener('click', () => { logLines.length = 0; contactLines.length = 0; $('log').textContent = ''; });
   window.addEventListener('resize', () => render());
 }
 

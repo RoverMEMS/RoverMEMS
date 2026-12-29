@@ -68,16 +68,17 @@ main { padding: 0 24px; }
 .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 .note .ng { color: var(--ng); font-weight: 600; }
 
+#contactBox { margin-bottom: 16px; }
+#contactBox .note { margin-top: 6px; }
+.about { display: flex; flex-direction: column; gap: 12px; max-width: 520px; padding-top: 48px; }
+.link-button { display: block; text-align: center; text-decoration: none; font-weight: 600; border-radius: 10px; padding: 14px 16px; color: var(--accent); border: 1px solid var(--accent); }
+
 .live-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .live-toolbar .banner { flex: 1; }
 .banner { border-radius: 10px; padding: 8px 12px; text-align: center; font-weight: 700; font-size: 15px; color: #fff; background: var(--ok); }
 .banner.ng { background: var(--ng); }
 .status-line { margin: 0 0 8px; font-weight: 600; }
 .waiting { color: var(--muted); margin: 8px 0; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-.card .head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
-.card .v { font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .info {
   width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 13px;
   background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent);
@@ -92,12 +93,6 @@ table.rows td:last-child { text-align: right; font-weight: 600; font-variant-num
 .fault-lamp { width: 14px; height: 14px; border-radius: 50%; background: var(--lamp-off); display: inline-block; }
 .fault-lamp.on { background: var(--ng); }
 table.rows td .info, .live h2 .info { margin-left: 8px; vertical-align: middle; }
-.simple-lamps { display: flex; gap: 6px; margin-top: 8px; }
-.simple-lamps .slamp {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 2px;
-  padding: 6px 2px; border-radius: 8px; background: var(--ok); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap;
-}
-.simple-lamps .slamp.on { background: var(--ng); }
 
 .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
 .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }

@@ -1,7 +1,7 @@
 {
   "name": "rovermems-windows",
   "productName": "RoverMEMS",
-  "version": "0.9.5-win2",
+  "version": "0.9.5-win4",
   "description": "ローバーミニ MEMS診断（Windows版）",
   "main": "main.js",
   "private": true,
