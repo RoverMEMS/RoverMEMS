@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1a17">
+<title>ローバーミニ MEMS診断</title>
+<link rel="stylesheet" href="style.css?v=win11">
+</head>
+<body>
+
+<div id="nightOverlay" hidden></div>
+
+<header class="bar" id="bar">
+  <div class="title badge" id="barTitle"></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="connect" data-i18n="tabConnect"></button>
+    <button data-tab="simple" data-i18n="modeSimple"></button>
+    <button data-tab="detail" data-i18n="modeDetail"></button>
+    <button data-tab="charts" data-i18n="modeCharts"></button>
+    <button data-tab="analog" data-i18n="modeAnalog"></button>
+    <button data-tab="actuator" data-i18n="actuatorTitle"></button>
+    <button data-tab="logs" data-i18n="logList"></button>
+  </nav>
+  <div class="bar-actions">
+    <button class="stop" id="btnStop" hidden></button>
+    <button class="lang" id="btnLang">EN</button>
+    <button class="icon" id="btnNight">🌙</button>
+  </div>
+</header>
+
+<main>
+  <section class="view connect" id="viewConnect">
+    <p class="lead" data-i18n="lead"></p>
+    <p class="msg" id="connectMsg" hidden></p>
+    <div class="buttons">
+      <button class="primary" id="btnReconnect" data-i18n="reconnect" hidden></button>
+      <button class="primary" id="btnConnect"></button>
+      <button class="primary" id="btnConnectUsb"></button>
+      <button class="secondary" id="btnDemo" data-i18n="startDemo"></button>
+    </div>
+    <p class="note" id="supportNote"></p>
+    <p class="note" data-i18n="demoNote"></p>
+    <p class="note version" id="versionNote"></p>
+  </section>
+
+  <section class="view live" id="viewLive" hidden>
+    <div class="live-toolbar">
+      <div class="banner" id="banner" hidden></div>
+      <button class="primary" id="btnClearFaults" data-i18n="clearFaults"></button>
+    </div>
+    <p class="status-line" id="recordingLine" hidden></p>
+    <p class="status-line" id="liveMsg" hidden></p>
+    <p class="waiting" id="waiting" data-i18n="waiting"></p>
+    <div class="panel" id="panelSimple" hidden><div class="cards" id="cards"></div><div class="simple-lamps" id="simpleLamps"></div></div>
+    <div class="panel" id="panelDetail" hidden>
+      <div class="detail-grid">
+        <div><table class="rows" id="detailRows"></table></div>
+        <div>
+          <h2><span data-i18n="faultSection"></span> <button class="info" id="btnFaultHelp">？</button></h2>
+          <table class="rows" id="faultRows"></table>
+        </div>
+      </div>
+    </div>
+    <div class="panel" id="panelCharts" hidden>
+      <p class="waiting" id="chartsWaiting" data-i18n="chartsNotEnough"></p>
+      <div id="liveCharts" class="chart-grid"></div>
+    </div>
+  </section>
+
+  <section class="view analog" id="viewAnalog" hidden>
+    <div class="dials" id="dials">
+      <div class="cell a-coolant">
+        <div class="gauge" id="gauge1"><div class="dial"><img class="face" alt=""><img class="shadow spy" src="img/needle_shadow.webp" alt=""><img class="needle spy" src="img/needle_spy.webp" alt=""><img class="shadow main" src="img/needle_shadow.webp" alt=""><img class="needle main" alt=""><img class="hub" src="img/hub.webp" alt=""><i class="tint"></i><i class="glow"></i></div><div class="digital"><span></span></div></div>
+      </div>
+      <div class="cell a-rpm">
+        <div class="gauge" id="gauge0"><div class="dial"><img class="face" alt=""><img class="shadow spy" src="img/needle_shadow.webp" alt=""><img class="needle spy" src="img/needle_spy.webp" alt=""><img class="shadow main" src="img/needle_shadow.webp" alt=""><img class="needle main" alt=""><img class="hub" src="img/hub.webp" alt=""><i class="tint"></i><i class="glow"></i></div><div class="digital"><span></span></div></div>
+      </div>
+      <div class="cell a-map">
+        <div class="gauge" id="gauge3"><div class="dial"><img class="face" alt=""><img class="shadow spy" src="img/needle_shadow.webp" alt=""><img class="needle spy" src="img/needle_spy.webp" alt=""><img class="shadow main" src="img/needle_shadow.webp" alt=""><img class="needle main" alt=""><img class="hub" src="img/hub.webp" alt=""><i class="tint"></i><i class="glow"></i></div><div class="digital"><span></span></div></div>
+      </div>
+      <div class="cell a-battery">
+        <div class="gauge" id="gauge2"><div class="dial"><img class="face" alt=""><img class="shadow spy" src="img/needle_shadow.webp" alt=""><img class="needle spy" src="img/needle_spy.webp" alt=""><img class="shadow main" src="img/needle_shadow.webp" alt=""><img class="needle main" alt=""><img class="hub" src="img/hub.webp" alt=""><i class="tint"></i><i class="glow"></i></div><div class="digital"><span></span></div></div>
+      </div>
+      <div class="cell a-panel">
+        <div class="panel-box">
+          <div class="clock" id="clock">--:--</div>
+          <div class="lamps" id="lamps"></div>
+        <div class="ctrl-row">
+          <button class="round ctrl" id="btnRev" hidden><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.62 13.60L4.41 13.60L1.93 17.94L1.93 18.15L3.27 18.87L5.96 14.43ZM1.93 8.85L1.00 10.50L10.40 15.87L11.02 14.74L10.92 14.43ZM4.51 7.20L4.10 7.92L4.31 8.75L6.58 10.92L9.57 12.57L13.70 14.01L13.39 14.43L17.22 16.60L19.08 14.01L19.49 12.57L19.90 11.85L20.31 11.74L21.24 11.95L22.90 9.26L23.00 5.13L14.94 5.13L13.60 7.40L13.70 7.82L14.43 8.44L14.22 8.54L13.39 8.13L12.67 8.23L13.08 9.06L12.77 9.37L12.36 9.16L12.15 8.33L11.64 8.44L12.05 9.16L11.85 9.47L11.33 9.26L11.02 8.44L10.40 8.54L10.81 9.06L10.61 9.37L10.19 9.37L9.88 8.44L7.82 8.13L5.44 7.20Z"/></svg></button>
+          <button class="round ctrl" id="btnFull"><svg viewBox="0 0 24 24"><path class="enter" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/><path class="exit" d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg></button>
+          <div class="style-wrap">
+            <button class="round ctrl" id="btnStyle"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></button>
+            <div class="style-menu" id="styleMenu" hidden></div>
+          </div>
+        </div>
+          <button class="reconnect" id="btnAnalogReconnect" hidden>⟳</button>
+        </div>
+      </div>
+    </div>
+    <p class="analog-waiting" id="analogWaiting" data-i18n="waiting"></p>
+  </section>
+
+  <section class="view actuator" id="viewActuator" hidden>
+    <div class="act-card">
+      <p data-i18n="actuatorDesc"></p>
+      <div class="act-status" id="actStatus"></div>
+    </div>
+    <div class="act-result" id="actResult" hidden></div>
+    <div id="actRows" class="act-grid"></div>
+  </section>
+
+  <section class="view logs" id="viewLogs" hidden>
+    <p class="note" data-i18n="logsNote"></p>
+    <p class="waiting" id="logsEmpty" data-i18n="logsEmpty" hidden></p>
+    <div id="logList"></div>
+    <div class="row-buttons">
+      <button class="primary" id="btnRefreshLogs" data-i18n="refresh"></button>
+    </div>
+  </section>
+
+  <section class="view logchart" id="viewLogChart" hidden>
+    <h2 id="logChartName"></h2>
+    <p class="waiting" id="logChartMsg"></p>
+    <div id="logCharts" class="chart-grid"></div>
+    <button class="primary" data-back data-i18n="back"></button>
+  </section>
+</main>
+
+<details class="diag" id="diag" hidden>
+  <summary data-i18n="diagTitle"></summary>
+  <p class="note" id="rateNote"></p>
+  <label><input type="checkbox" id="optRaw"> <span data-i18n="diagRaw"></span></label>
+  <div class="diag-buttons">
+    <button class="secondary" id="btnCopyLog" data-i18n="copyLog"></button>
+    <button class="secondary" id="btnClearLog" data-i18n="clearLog"></button>
+  </div>
+  <pre id="log"></pre>
+</details>
+
+<dialog id="infoDialog">
+  <h3 id="infoTitle"></h3>
+  <p id="infoDesc"></p>
+  <p class="range" id="infoRange"></p>
+  <form method="dialog"><button class="primary wide" data-i18n="close"></button></form>
+</dialog>
+
+<dialog id="devDialog">
+  <h3 id="devTitle"></h3>
+  <div id="devList"></div>
+  <button class="secondary wide" id="devCancel" data-i18n="cancel"></button>
+</dialog>
+
+<script src="app.js?v=win11"></script>
+</body>
+</html>

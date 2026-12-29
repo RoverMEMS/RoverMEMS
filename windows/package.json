@@ -1,0 +1,37 @@
+{
+  "name": "rovermems-windows",
+  "productName": "RoverMEMS",
+  "version": "0.9.5-win2",
+  "description": "ローバーミニ MEMS診断（Windows版）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.roverspi.memsgauge.windows",
+    "productName": "RoverMEMS",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true,
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "RoverMEMS-Windows-${version}-インストーラー.${ext}"
+    }
+  },
+  "author": "RoverMEMS"
+}
